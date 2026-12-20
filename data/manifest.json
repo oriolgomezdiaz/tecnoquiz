@@ -11,12 +11,12 @@
       "fitxer": "data/cursos/2n-eso/u1-u2-societat-digital.json"
     },
     {
-      "id": "3r-eso-exemple-tema",
+      "id": "3r-eso-electricitat",
       "curs": "3r ESO",
       "materia": "Tecnologia i Digitalització",
-      "tema": "Nom del nou tema",
-      "autor": "Nom Professor",
-      "fitxer": "data/cursos/3r-eso/nom-del-fitxer.json"
+      "tema": "L'electricitat",
+      "autor": "Oriol Gómez",
+      "fitxer": "data/cursos/3r-eso/electricitat-3r-eso.json"
     }
   ]
 }
