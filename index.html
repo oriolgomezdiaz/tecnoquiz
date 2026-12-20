@@ -123,7 +123,7 @@
         <span class="text-lg">🔒</span>
         <div>
           <strong class="text-slate-800">Avís de privacitat escolar (RGPD):</strong>
-          Aquesta eina és d'ús exclusivament educatiu. No requereix registre, correu electrònic ni contrasenyes per als alumnes; només es fa servir un nom o inicial i el grup durant la sessió. El professor pot esborrar les dades de sessions antigues en qualsevol moment.
+          Aquesta eina és d'ús exclusivament educatiu. No requereix registre, correu electrònic ni contrasenyes per als alumnes; només es fa servir un nom o inicial durant la sessió. El professor pot esborrar les dades de sessions antigues en qualsevol moment.
         </div>
       </div>
     </section>
@@ -150,17 +150,6 @@
           </div>
 
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">Grup / Classe</label>
-            <select id="join-student-group" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 outline-none font-semibold bg-white">
-              <option value="2n A">2n A</option>
-              <option value="2n B">2n B</option>
-              <option value="2n C">2n C</option>
-              <option value="2n D">2n D</option>
-              <option value="2n E">2n E</option>
-            </select>
-          </div>
-
-          <div>
             <label class="block text-sm font-bold text-slate-700 mb-2">Tria el teu avatar</label>
             <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
           </div>
@@ -182,7 +171,7 @@
           <span id="stu-hud-avatar" class="text-2xl">🤖</span>
           <div>
             <div id="stu-hud-name" class="font-extrabold text-slate-900 leading-tight">Alumne</div>
-            <div id="stu-hud-group" class="text-xs font-semibold text-slate-500">2n A · Sala 000000</div>
+            <div id="stu-hud-group" class="text-xs font-semibold text-slate-500">Sala 000000</div>
           </div>
         </div>
         <div class="flex items-center gap-3">
@@ -429,7 +418,6 @@
                 <tr>
                   <th class="p-3.5">Posició</th>
                   <th class="p-3.5">Alumne</th>
-                  <th class="p-3.5">Grup</th>
                   <th class="p-3.5">Encerts</th>
                   <th class="p-3.5 text-right">Puntuació</th>
                 </tr>
@@ -886,7 +874,6 @@
         db = getFirestore(fbApp);
         auth = getAuth(fbApp);
 
-        // Intentem Auth anònima; si no està activada a la consola de Firebase, fem servir UID local
         try {
           await signInAnonymously(auth);
           currentUser = auth.currentUser;
@@ -936,7 +923,6 @@
         this.renderBlockCheckboxes();
         this.populateBankFilters();
         this.renderQuestionBank();
-        // Comprovar si hi ha ?sala=XXXXXX a la URL
         const params = new URLSearchParams(window.location.search);
         const sala = params.get('sala');
         if (sala && /^\d{6}$/.test(sala)) {
@@ -981,7 +967,7 @@
         clearInterval(this.timerInterval);
       },
 
-      // --- Firestore paths (alineats amb les regles sales/{codiSala}) ---
+      // --- Firestore paths ---
       roomDoc(code) {
         return doc(db, 'sales', code);
       },
@@ -1020,7 +1006,7 @@
             updatedAt: Date.now()
           });
         } catch (e) {
-          console.warn("Error desant config (revisa regles de /config):", e.message);
+          console.warn("Error desant config:", e.message);
         }
       },
 
@@ -1142,7 +1128,7 @@
         this.roomCode = code;
         this.roomData = {
           code,
-          status: 'lobby', // lobby | playing | reveal | finished
+          status: 'lobby',
           paused: false,
           timePerQ,
           qIndex: 0,
@@ -1162,7 +1148,6 @@
           }
         }
 
-        // Mostrar Lobby i generar QR
         document.getElementById('lobby-room-code').textContent = code;
         const qrContainer = document.getElementById('lobby-qrcode');
         qrContainer.innerHTML = '';
@@ -1203,7 +1188,6 @@
             <span class="text-2xl">${p.avatar || '🤖'}</span>
             <div class="min-w-0">
               <div class="font-extrabold text-slate-900 text-sm truncate">${p.name}</div>
-              <div class="text-xs font-semibold text-slate-500">${p.group}</div>
             </div>
           </div>
         `).join('');
@@ -1370,7 +1354,6 @@
           <tr class="hover:bg-slate-50">
             <td class="p-3.5 font-black text-slate-700">#${i + 1}</td>
             <td class="p-3.5 font-bold text-slate-900">${p.avatar || '🤖'} ${p.name}</td>
-            <td class="p-3.5 text-slate-600">${p.group}</td>
             <td class="p-3.5 text-emerald-700 font-bold">${p.correctCount || 0} / ${this.roomData.questions.length}</td>
             <td class="p-3.5 text-right font-black text-indigo-600">${p.score || 0}</td>
           </tr>
@@ -1411,7 +1394,6 @@
       async handleStudentJoin() {
         const code = document.getElementById('join-room-code').value.trim();
         const name = document.getElementById('join-student-name').value.trim();
-        const group = document.getElementById('join-student-group').value;
         if (!/^\d{6}$/.test(code)) return this.toast("El codi ha de tenir 6 xifres!");
         if (!name) return this.toast("Escriu el teu nom!");
 
@@ -1429,7 +1411,6 @@
         this.student = {
           id: studentId,
           name,
-          group,
           avatar: this.selectedAvatar,
           score: 0,
           streak: 0,
@@ -1438,10 +1419,9 @@
         };
         await setDoc(doc(this.playersCol(code), studentId), this.student);
 
-        // Actualitzar HUD
         document.getElementById('stu-hud-avatar').textContent = this.student.avatar;
         document.getElementById('stu-hud-name').textContent = this.student.name;
-        document.getElementById('stu-hud-group').textContent = `${this.student.group} · Sala ${code}`;
+        document.getElementById('stu-hud-group').textContent = `Sala ${code}`;
         document.getElementById('stu-lobby-avatar').textContent = this.student.avatar;
         document.getElementById('stu-lobby-code').textContent = code;
         this.showView('view-student-game');
@@ -1549,7 +1529,6 @@
         this.studentLastCorrect = isCorrect;
         this.student.answers[qIdx] = { choice, isCorrect, pts };
 
-        // Actualitzar HUD
         document.getElementById('stu-hud-score').textContent = this.student.score;
         const streakEl = document.getElementById('stu-hud-streak');
         if (this.student.streak > 1) {
@@ -1716,8 +1695,8 @@
 
       exportResultsCSV() {
         const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
-        const rows = [["Posicio", "Nom", "Grup", "Encerts", "Puntuacio"]];
-        sorted.forEach((p, i) => rows.push([i + 1, `"${p.name}"`, `"${p.group}"`, p.correctCount || 0, p.score || 0]));
+        const rows = [["Posicio", "Nom", "Encerts", "Puntuacio"]];
+        sorted.forEach((p, i) => rows.push([i + 1, `"${p.name}"`, p.correctCount || 0, p.score || 0]));
         this.downloadFile(`tecnoquiz_resultats_${this.roomCode}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8');
       },
 
