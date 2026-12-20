@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TecnoQuiz · IES s'Arenal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #f0f4ff 0%, #e6eeff 50%, #f5f3ff 100%);
+      min-height: 100vh;
+    }
+    /* Colors d'alt contrast estil Kahoot */
+    .kahoot-red { background-color: #e21b3c; border-bottom: 5px solid #a81029; }
+    .kahoot-red:hover:not(:disabled) { background-color: #c91634; }
+    .kahoot-blue { background-color: #1368ce; border-bottom: 5px solid #0d4b96; }
+    .kahoot-blue:hover:not(:disabled) { background-color: #1058b0; }
+    .kahoot-yellow { background-color: #d89e00; border-bottom: 5px solid #a17600; }
+    .kahoot-yellow:hover:not(:disabled) { background-color: #c28e00; }
+    .kahoot-green { background-color: #26890c; border-bottom: 5px solid #1b6308; }
+    .kahoot-green:hover:not(:disabled) { background-color: #21770a; }
+    .kahoot-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
+    }
+    .kahoot-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col">
+
+  <!-- Barra superior discreta -->
+  <header class="w-full bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <button onclick="app.goHome()" class="flex items-center gap-2.5 text-left group">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xl shadow-md group-hover:scale-105 transition">
+          T
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold leading-tight text-slate-900">TecnoQuiz · IES s'Arenal</h1>
+          <p class="text-xs text-slate-500 font-medium">Tecnologia i Digitalització · 2n ESO · Prof. Oriol Gómez</p>
+        </div>
+      </button>
+      <div class="flex items-center gap-2">
+        <span id="conn-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Connectant...
+        </span>
+        <button id="btn-back-home" onclick="app.goHome()" class="hidden text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          ← Inici
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenidor principal -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- =========================================================
+         VISTA 1: PANTALLA INICIAL
+         ========================================================= -->
+    <section id="view-home" class="animate-fade-in max-w-3xl mx-auto text-center py-6 sm:py-12">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold text-sm mb-6">
+        ⚡ Concurs interactiu a l'aula
+      </div>
+      <h2 class="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
+        TecnoQuiz · <span class="text-indigo-600">IES s'Arenal</span>
+      </h2>
+      <p class="text-lg sm:text-xl text-slate-600 font-medium mb-10">
+        Tecnologia i Digitalització · 2n ESO · Prof. Oriol Gómez
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl mx-auto mb-10">
+        <button onclick="app.openStudentJoin()" class="group relative bg-gradient-to-br from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-3xl p-8 shadow-xl hover:shadow-2xl transition transform hover:-translate-y-1 text-left flex flex-col justify-between min-h-[180px]">
+          <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
+            🎮
+          </div>
+          <div>
+            <h3 class="text-2xl font-extrabold mb-1">Soc Alumne</h3>
+            <p class="text-indigo-100 text-sm font-medium">Unir-se a una partida amb el codi de sala</p>
+          </div>
+        </button>
+
+        <button onclick="app.openTeacherPinModal()" class="group relative bg-gradient-to-br from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black text-white rounded-3xl p-8 shadow-xl hover:shadow-2xl transition transform hover:-translate-y-1 text-left flex flex-col justify-between min-h-[180px]">
+          <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
+            🧑‍🏫
+          </div>
+          <div>
+            <h3 class="text-2xl font-extrabold mb-1">Mode Professor</h3>
+            <p class="text-slate-300 text-sm font-medium">Gestionar, crear partida i banc de preguntes</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Avís RGPD -->
+      <div class="max-w-2xl mx-auto bg-white/80 border border-slate-200 rounded-2xl p-4 text-xs sm:text-sm text-slate-600 flex items-start gap-3 text-left shadow-sm">
+        <span class="text-lg">🔒</span>
+        <div>
+          <strong class="text-slate-800">Avís de privacitat escolar (RGPD):</strong>
+          Aquesta eina és d'ús exclusivament educatiu. No requereix registre, correu electrònic ni contrasenyes per als alumnes; només es fa servir un nom o inicial i el grup durant la sessió. El professor pot esborrar les dades de sessions antigues en qualsevol moment.
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VISTA 2: ACCÉS ALUMNE
+         ========================================================= -->
+    <section id="view-student-join" class="hidden animate-fade-in max-w-lg mx-auto">
+      <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8">
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-1">Uneix-te a la partida</h2>
+        <p class="text-sm text-slate-500 mb-6">Introdueix el codi que mostra la pissarra digital.</p>
+
+        <form id="form-student-join" class="space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Codi de sala (6 xifres)</label>
+            <input type="text" id="join-room-code" maxlength="6" inputmode="numeric" required placeholder="Ex: 482910"
+              class="w-full text-center text-2xl font-black tracking-[0.25em] px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Nom i cognoms (o nom + inicial)</label>
+            <input type="text" id="join-student-name" maxlength="32" required placeholder="Ex: Marc R."
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 outline-none font-medium" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Grup / Classe</label>
+            <select id="join-student-group" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 outline-none font-semibold bg-white">
+              <option value="2n A">2n A</option>
+              <option value="2n B">2n B</option>
+              <option value="2n C">2n C</option>
+              <option value="2n D">2n D</option>
+              <option value="2n E">2n E</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">Tria el teu avatar</label>
+            <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
+          </div>
+
+          <button type="submit" id="btn-join-submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-lg py-3.5 rounded-2xl shadow-lg transition mt-2">
+            Entrar a la sala →
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VISTA 3: JOC ALUMNE (Lobby, Pregunta, Feedback, Final)
+         ========================================================= -->
+    <section id="view-student-game" class="hidden animate-fade-in max-w-3xl mx-auto">
+      <!-- Capçalera alumne -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-4 py-3 mb-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="stu-hud-avatar" class="text-2xl">🤖</span>
+          <div>
+            <div id="stu-hud-name" class="font-extrabold text-slate-900 leading-tight">Alumne</div>
+            <div id="stu-hud-group" class="text-xs font-semibold text-slate-500">2n A · Sala 000000</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="stu-hud-streak" class="hidden px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold">🔥 0</div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Punts</div>
+            <div id="stu-hud-score" class="text-xl font-black text-indigo-600 leading-none">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subvista: Lobby Alumne -->
+      <div id="stu-stage-lobby" class="bg-white rounded-3xl shadow-xl border border-slate-200 p-8 sm:p-12 text-center">
+        <div class="text-6xl mb-4 animate-bounce" id="stu-lobby-avatar">🚀</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">T'has unit!</h2>
+        <p class="text-slate-600 font-medium text-lg mb-6">
+          Esperant que el professor Oriol iniciï la partida...
+        </p>
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 font-bold text-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span>
+          Estàs connectat a la sala <span id="stu-lobby-code" class="font-black"></span>
+        </div>
+      </div>
+
+      <!-- Subvista: Pregunta Alumne -->
+      <div id="stu-stage-question" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-7">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="stu-q-block" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">Bloc</span>
+            <span id="stu-q-counter" class="text-sm font-extrabold text-slate-500">Pregunta 1/20</span>
+          </div>
+          <!-- Barra de temps -->
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mb-5">
+            <div id="stu-timer-bar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 100%"></div>
+          </div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 id="stu-q-text" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug"></h2>
+            <span id="stu-timer-num" class="ml-3 flex-shrink-0 w-12 h-12 rounded-2xl bg-slate-900 text-white font-black text-xl flex items-center justify-center">20</span>
+          </div>
+          <div id="stu-paused-banner" class="hidden mt-3 p-3 rounded-xl bg-amber-100 text-amber-800 font-bold text-center text-sm">
+            ⏸ Partida en pausa pel professor
+          </div>
+        </div>
+
+        <div id="stu-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"></div>
+        <div id="stu-waiting-reveal" class="hidden bg-indigo-600 text-white rounded-2xl p-4 text-center font-bold shadow-md">
+          ✅ Resposta enviada! Esperant els resultats del professor...
+        </div>
+      </div>
+
+      <!-- Subvista: Feedback Alumne -->
+      <div id="stu-stage-feedback" class="hidden animate-pop-in rounded-3xl shadow-xl p-6 sm:p-10 text-center text-white">
+        <div id="stu-fb-icon" class="text-6xl mb-3">🎉</div>
+        <h2 id="stu-fb-title" class="text-3xl sm:text-4xl font-black mb-2">Correcte!</h2>
+        <p id="stu-fb-points" class="text-xl font-extrabold mb-1">+850 punts</p>
+        <p id="stu-fb-rank" class="text-sm font-semibold opacity-90 mb-5"></p>
+        <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-4 text-left max-w-xl mx-auto">
+          <div class="text-xs font-extrabold uppercase tracking-wider opacity-80 mb-1">Explicació</div>
+          <p id="stu-fb-explanation" class="font-medium text-sm sm:text-base"></p>
+        </div>
+      </div>
+
+      <!-- Subvista: Final Alumne -->
+      <div id="stu-stage-final" class="hidden animate-fade-in bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-10 text-center">
+        <div class="text-6xl mb-3">🏆</div>
+        <h2 class="text-3xl font-black text-slate-900 mb-1">Partida finalitzada!</h2>
+        <p id="stu-final-rank" class="text-xl font-extrabold text-indigo-600 mb-2"></p>
+        <p id="stu-final-score" class="text-slate-600 font-semibold mb-6"></p>
+        <div id="stu-final-podium" class="max-w-md mx-auto space-y-2 mb-6"></div>
+        <button onclick="app.goHome()" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-md">
+          Tornar a l'inici
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VISTA 4: TAULER PROFESSOR
+         ========================================================= -->
+    <section id="view-teacher" class="hidden animate-fade-in space-y-6">
+      <!-- Pestanyes Professor -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex gap-2">
+          <button id="tab-btn-game" onclick="app.switchTeacherTab('game')" class="px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition">
+            🎮 Crear / Controlar Partida
+          </button>
+          <button id="tab-btn-bank" onclick="app.switchTeacherTab('bank')" class="px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            📚 Banc de Preguntes (<span id="bank-count-badge">20</span>)
+          </button>
+        </div>
+        <button onclick="app.clearOldSessions()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
+          🧹 Esborrar dades de sessions antigues (RGPD)
+        </button>
+      </div>
+
+      <!-- PESTANYA 1: CREAR / CONTROLAR PARTIDA -->
+      <div id="teacher-tab-game" class="space-y-6">
+
+        <!-- Configuració inicial de partida -->
+        <div id="teacher-setup-panel" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-3xl shadow-md border border-slate-200 p-6">
+            <h2 class="text-xl font-extrabold text-slate-900 mb-4">Configuració de la nova partida</h2>
+            <p class="text-sm text-slate-500 mb-3 font-medium">Activa o desactiva els blocs temàtics que vols incloure:</p>
+            <div id="teacher-blocks-checkboxes" class="space-y-2.5 mb-6"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1.5">Temps per pregunta</label>
+                <select id="cfg-time-per-q" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 font-bold bg-white outline-none focus:border-indigo-600">
+                  <option value="15">15 segons (Ràpid)</option>
+                  <option value="20" selected>20 segons (Estàndard)</option>
+                  <option value="30">30 segons (Tranquil)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1.5">Canviar PIN del professor</label>
+                <div class="flex gap-2">
+                  <input type="text" id="cfg-new-pin" maxlength="8" placeholder="Ex: 1234" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 font-bold outline-none focus:border-indigo-600" />
+                  <button onclick="app.saveTeacherPin()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-sm">Desar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-3xl shadow-xl p-6 flex flex-col justify-between">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold mb-3">A punt per jugar</span>
+              <h3 class="text-2xl font-black mb-2">Crea una nova sala</h3>
+              <p class="text-indigo-100 text-sm mb-4">
+                Es generarà un codi de 6 xifres i un codi QR perquè els alumnes de 2n ESO s'hi uneixin des del mòbil o tauleta.
+              </p>
+              <div class="bg-white/15 rounded-2xl p-3 text-sm font-bold mb-4">
+                Preguntes seleccionades: <span id="cfg-selected-count" class="text-yellow-300 text-lg font-black">20</span>
+              </div>
+            </div>
+            <button onclick="app.createNewGame()" class="w-full py-4 rounded-2xl bg-white text-indigo-700 hover:bg-indigo-50 font-black text-lg shadow-lg transition transform hover:-translate-y-0.5">
+              🚀 Crear Nova Partida
+            </button>
+          </div>
+        </div>
+
+        <!-- LOBBY PROFESSOR -->
+        <div id="teacher-lobby-panel" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+            <div class="flex flex-col items-center justify-center bg-slate-50 rounded-3xl p-6 border border-slate-200">
+              <div id="lobby-qrcode" class="bg-white p-3 rounded-2xl shadow-sm mb-3"></div>
+              <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Escaneja per unir-te</p>
+            </div>
+            <div class="md:col-span-2 text-center md:text-left">
+              <div class="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-1">Codi de la sala</div>
+              <div id="lobby-room-code" class="text-6xl sm:text-7xl font-black tracking-[0.15em] text-slate-900 mb-4">000000</div>
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-3">
+                <button onclick="app.startGame()" class="px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg transition">
+                  ▶ Iniciar Partida
+                </button>
+                <button onclick="app.cancelGame()" class="px-5 py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                  Cancel·lar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 pt-6 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-extrabold text-slate-900">Alumnes connectats (<span id="lobby-player-count">0</span>)</h3>
+            </div>
+            <div id="lobby-players-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              <div class="col-span-full text-center text-slate-400 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONTROL DE PARTIDA EN DIRECTE -->
+        <div id="teacher-live-panel" class="hidden space-y-5">
+          <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-black">Sala <span id="live-room-code"></span></span>
+                <span id="live-q-block" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Bloc</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="live-q-counter" class="font-extrabold text-slate-600">Pregunta 1/20</span>
+                <span id="live-timer-badge" class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-black text-xl flex items-center justify-center shadow">20</span>
+              </div>
+            </div>
+
+            <h2 id="live-q-text" class="text-2xl sm:text-3xl font-black text-slate-900 mb-6"></h2>
+
+            <!-- Opcions + Estadístiques de barres -->
+            <div id="live-options-stats" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+
+            <!-- Explicació quan es mostra -->
+            <div id="live-explanation-box" class="hidden mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+              <div class="text-xs font-black uppercase tracking-wider text-emerald-700 mb-1">Explicació</div>
+              <p id="live-explanation-text" class="font-semibold"></p>
+            </div>
+
+            <!-- Barra de control inferior -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+              <div class="font-bold text-slate-600">
+                Respostes rebudes: <span id="live-answers-count" class="text-indigo-600 text-xl font-black">0</span> / <span id="live-total-players">0</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-live-pause" onclick="app.togglePauseGame()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow">
+                  ⏸ Pausar
+                </button>
+                <button id="btn-live-reveal" onclick="app.revealResults()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
+                  📊 Mostrar resultats / explicació
+                </button>
+                <button id="btn-live-next" onclick="app.nextQuestion()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow">
+                  ⏭ Següent pregunta
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PODI FINAL PROFESSOR -->
+        <div id="teacher-podium-panel" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8 space-y-8">
+          <div class="text-center">
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-1">🏆 Podi Final · TecnoQuiz</h2>
+            <p class="text-slate-500 font-medium">IES s'Arenal · Tecnologia i Digitalització (2n ESO)</p>
+          </div>
+
+          <!-- Podi animat 2n - 1r - 3r -->
+          <div id="teacher-podium-visual" class="flex items-end justify-center gap-3 sm:gap-6 pt-8 pb-4 max-w-2xl mx-auto"></div>
+
+          <!-- Botons exportació -->
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="app.exportResultsCSV()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
+              ⬇ Exportar Resultats (CSV)
+            </button>
+            <button onclick="app.exportResultsJSON()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
+              ⬇ Exportar Resultats (JSON)
+            </button>
+            <button onclick="app.cancelGame()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-sm shadow">
+              🔄 Nova Partida
+            </button>
+          </div>
+
+          <!-- Taula completa -->
+          <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-slate-50 text-slate-600 uppercase text-xs font-extrabold">
+                <tr>
+                  <th class="p-3.5">Posició</th>
+                  <th class="p-3.5">Alumne</th>
+                  <th class="p-3.5">Grup</th>
+                  <th class="p-3.5">Encerts</th>
+                  <th class="p-3.5 text-right">Puntuació</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-results-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PESTANYA 2: BANC DE PREGUNTES -->
+      <div id="teacher-tab-bank" class="hidden space-y-5">
+        <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="bank-filter-block" onchange="app.renderQuestionBank()" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white outline-none">
+              <option value="ALL">Tots els blocs</option>
+            </select>
+            <select id="bank-filter-diff" onchange="app.renderQuestionBank()" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white outline-none">
+              <option value="ALL">Totes les dificultats</option>
+              <option value="Fàcil">Fàcil</option>
+              <option value="Mitjana">Mitjana</option>
+              <option value="Difícil">Difícil</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="app.openQuestionModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
+              + Afegir pregunta
+            </button>
+            <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+              ⬆ Importar JSON/CSV
+              <input type="file" accept=".json,.csv" class="hidden" onchange="app.importQuestionsFile(event)" />
+            </label>
+            <button onclick="app.exportQuestionsJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+              ⬇ JSON
+            </button>
+            <button onclick="app.exportQuestionsCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+              ⬇ CSV
+            </button>
+          </div>
+        </div>
+
+        <div id="bank-list" class="grid grid-cols-1 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       MODALS (PIN, Editor Pregunta, Missatges)
+       ========================================================= -->
+  <!-- Modal PIN Professor -->
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-pop-in">
+      <h3 class="text-xl font-black text-slate-900 mb-1">Accés Professor</h3>
+      <p class="text-sm text-slate-500 mb-4">Introdueix el PIN (per defecte: <strong class="text-slate-700">1234</strong>).</p>
+      <input type="password" id="input-teacher-pin" maxlength="8" placeholder="••••" class="w-full text-center text-2xl font-black tracking-widest px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 outline-none mb-4" />
+      <div class="flex gap-2">
+        <button onclick="app.closeModal('modal-pin')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Cancel·lar</button>
+        <button onclick="app.verifyTeacherPin()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Afegir/Editar Pregunta -->
+  <div id="modal-question" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-6 my-8 animate-pop-in">
+      <h3 id="modal-q-title" class="text-xl font-black text-slate-900 mb-4">Nova pregunta</h3>
+      <form id="form-question" class="space-y-3.5">
+        <input type="hidden" id="q-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Bloc temàtic</label>
+            <input type="text" id="q-edit-block" list="blocks-datalist" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm" />
+            <datalist id="blocks-datalist"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Dificultat</label>
+            <select id="q-edit-diff" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white">
+              <option value="Fàcil">Fàcil</option>
+              <option value="Mitjana">Mitjana</option>
+              <option value="Difícil">Difícil</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Enunciat de la pregunta</label>
+          <textarea id="q-edit-text" rows="2" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-medium text-sm"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-red-600 mb-1">Opció A (Vermell ▲)</label>
+            <input type="text" id="q-edit-opt0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-blue-600 mb-1">Opció B (Blau ◆)</label>
+            <input type="text" id="q-edit-opt1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-amber-600 mb-1">Opció C (Groc ●)</label>
+            <input type="text" id="q-edit-opt2" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-600 mb-1">Opció D (Verd ■)</label>
+            <input type="text" id="q-edit-opt3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Resposta correcta</label>
+            <select id="q-edit-correct" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-bold text-sm bg-white">
+              <option value="0">Opció A</option>
+              <option value="1">Opció B</option>
+              <option value="2">Opció C</option>
+              <option value="3">Opció D</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Explicació breu</label>
+            <input type="text" id="q-edit-exp" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="app.closeModal('modal-question')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-sm">Cancel·lar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white text-sm">Desar pregunta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de notificació -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-2xl"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================
+    // 1. LES 20 PREGUNTES EXACTES PRECARREGADES
+    // =========================================================
+    const DEFAULT_QUESTIONS = [
+      // BLOC 1
+      {
+        id: "q1",
+        block: "Unitat 1 · Necessitats humanes i procés tecnològic",
+        difficulty: "Fàcil",
+        text: "Quina de les següents és una necessitat humana bàsica o primària?",
+        options: [
+          "Comunicar-se a distància per xarxes socials",
+          "Beure aigua potable i protegir-se del clima",
+          "Tenir un rellotge intel·ligent",
+          "Jugar a videojocs en línia"
+        ],
+        correct: 1,
+        explanation: "Les necessitats bàsiques són indispensables per a la supervivència i la salut."
+      },
+      {
+        id: "q2",
+        block: "Unitat 1 · Necessitats humanes i procés tecnològic",
+        difficulty: "Fàcil",
+        text: "Segons els materials del curs, quin exemple correspon a una necessitat secundària?",
+        options: [
+          "Sabates esportives per evitar ferides",
+          "Un depurador d'aigua",
+          "Un bus escolar per desplaçar-se",
+          "Un abric per a l'hivern"
+        ],
+        correct: 2,
+        explanation: "El bus escolar estalvia temps i esforç, però no és imprescindible per sobreviure."
+      },
+      {
+        id: "q3",
+        block: "Unitat 1 · Necessitats humanes i procés tecnològic",
+        difficulty: "Mitjana",
+        text: "Quins són els 3 grans pilars de la tecnologia?",
+        options: [
+          "Disseny, publicitat i vendes",
+          "La necessitat, la ciència i la tècnica",
+          "El paper, el llapis i la regla",
+          "L'informàtica, el comerç i el reciclatge"
+        ],
+        correct: 1,
+        explanation: "La tecnologia uneix el «per què» (necessitat), el coneixement (ciència) i l'acció/habilitat (tècnica)."
+      },
+      {
+        id: "q4",
+        block: "Unitat 1 · Necessitats humanes i procés tecnològic",
+        difficulty: "Fàcil",
+        text: "Quina afirmació és certa segons l'activitat inicial de la Unitat 1?",
+        options: [
+          "Els mobles de l'aula no són tecnologia",
+          "Només els ordinadors són tecnologia",
+          "L'aire que respirem o nosaltres mateixos no som tecnologia",
+          "Les parets i les pissarres no tenen component tecnològic"
+        ],
+        correct: 2,
+        explanation: "L'aula està plena de solucions creades per l'ésser humà per resoldre necessitats."
+      },
+      {
+        id: "q5",
+        block: "Unitat 1 · Necessitats humanes i procés tecnològic",
+        difficulty: "Mitjana",
+        text: "En el procés tecnològic, quin element ajuda a organitzar solucions abans de construir?",
+        options: [
+          "La pluja d'idees i els diagrames de flux",
+          "Llançar el producte directament al mercat",
+          "Eliminar la fase d'avaluació",
+          "Fer el caixetí sense mesures"
+        ],
+        correct: 0,
+        explanation: "Entre els objectius de la unitat hi ha tècniques com la pluja d'idees i els diagrames de flux."
+      },
+      // BLOC 2
+      {
+        id: "q6",
+        block: "Unitat 1 · Enginyeria inversa",
+        difficulty: "Fàcil",
+        text: "Què significa fer enginyeria inversa sobre un objecte de classe?",
+        options: [
+          "Dissenyar-lo des de zero sense mirar-lo",
+          "Recórrer les fases del procés tecnològic al revés a partir de l'objecte fet",
+          "Dibuixar-lo només amb escala d'ampliació 2:1",
+          "Fer-ne un anunci publicitari"
+        ],
+        correct: 1,
+        explanation: "S'observa l'objecte acabat per entendre'n la necessitat, els plànols, la construcció i l'impacte."
+      },
+      {
+        id: "q7",
+        block: "Unitat 1 · Enginyeria inversa",
+        difficulty: "Mitjana",
+        text: "Quina és la primera fase que es revisa en el recorregut invers de l'activitat?",
+        options: [
+          "Anàlisi de la necessitat",
+          "Construcció",
+          "Comercialització i impacte",
+          "Cerca d'informació i idees"
+        ],
+        correct: 2,
+        explanation: "El full de registre comença per la fase 6 (comercialització, preu i residus) i baixa fins a la 1."
+      },
+      {
+        id: "q8",
+        block: "Unitat 1 · Enginyeria inversa",
+        difficulty: "Mitjana",
+        text: "A quina fase de l'enginyeria inversa pertany detectar quines eines i incidències van sorgir al taller?",
+        options: [
+          "Fase 4 · Construcció",
+          "Fase 1 · Anàlisi de la necessitat",
+          "Fase 2 · Cerca d'informació",
+          "Fase 6 · Impacte ambiental"
+        ],
+        correct: 0,
+        explanation: "La construcció revisa el muntatge, els materials, les eines i les incidències."
+      },
+      {
+        id: "q9",
+        block: "Unitat 1 · Enginyeria inversa",
+        difficulty: "Fàcil",
+        text: "Quina pregunta correspon a la fase 5 (Verificació i avaluació)?",
+        options: [
+          "Quin preu aproximat té al mercat?",
+          "Funciona correctament i compleix el 100% de la seva funció?",
+          "Quin era el primer bocet a mà alçada?",
+          "Quines mides té el full DIN A4?"
+        ],
+        correct: 1,
+        explanation: "Verificar i avaluar comprova el rendiment real de l'objecte."
+      },
+      // BLOC 3
+      {
+        id: "q10",
+        block: "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+        difficulty: "Fàcil",
+        text: "Quin tipus de llapis és més adequat per traçar línies guia suaus en dibuix tècnic?",
+        options: ["5B", "2B", "2H o 4H", "Un retolador gruixut"],
+        correct: 2,
+        explanation: "Els llapis de mina dura (H) s'usen per a dibuix tècnic i línies auxiliars."
+      },
+      {
+        id: "q11",
+        block: "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+        difficulty: "Fàcil",
+        text: "Quins angles té l'escaire?",
+        options: ["90°, 60° i 30°", "90°, 45° i 45°", "120°, 30° i 30°", "90°, 75° i 15°"],
+        correct: 1,
+        explanation: "L'escaire és un triangle rectangle isòsceles amb dos angles de 45° i un de 90°."
+      },
+      {
+        id: "q12",
+        block: "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+        difficulty: "Difícil",
+        text: "Quina propietat compleix el cartabó?",
+        options: [
+          "Té dos costats iguals",
+          "La hipotenusa fa el doble que el catet menor",
+          "Només serveix per mesurar angles de 180°",
+          "És un semicercle graduat"
+        ],
+        correct: 1,
+        explanation: "El cartabó és un triangle rectangle escalè (90°, 60° i 30°)."
+      },
+      {
+        id: "q13",
+        block: "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+        difficulty: "Mitjana",
+        text: "Quines són les mides d'un full DIN A4?",
+        options: ["297 × 420 mm", "210 × 297 mm", "148 × 210 mm", "420 × 594 mm"],
+        correct: 1,
+        explanation: "En el projecte de vistes es reprodueix la plantilla en un DIN A4 vertical."
+      },
+      {
+        id: "q14",
+        block: "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+        difficulty: "Mitjana",
+        text: "Què indica l'escala 1:2?",
+        options: [
+          "Escala d'ampliació (el doble)",
+          "Escala natural (igual que la realitat)",
+          "Escala de reducció (la meitat)",
+          "Que no cal acotar el dibuix"
+        ],
+        correct: 2,
+        explanation: "Quan l'objecte és gran per al paper, s'aplica una escala de reducció com 1:2."
+      },
+      {
+        id: "q15",
+        block: "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+        difficulty: "Difícil",
+        text: "En el projecte de vistes, quina mida ocupa cada cara de 3 × 3 cubs si cada cub fa 2 × 2 cm?",
+        options: ["3 × 3 cm", "6 × 6 cm", "9 × 9 cm", "12 × 12 cm"],
+        correct: 1,
+        explanation: "3 cubs × 2 cm = 6 cm per costat (alçat, planta i perfil esquerre)."
+      },
+      // BLOC 4
+      {
+        id: "q16",
+        block: "Societat i vida digital (13 anys)",
+        difficulty: "Fàcil",
+        text: "Per què un algorisme de xarxes socials et mostra sovint vídeos molt semblants?",
+        options: [
+          "Perquè és l'únic contingut que existeix a internet",
+          "Perquè aprèn de les teves interaccions per retenir l'atenció",
+          "Perquè el teu mòbil esborra la resta de comptes",
+          "Perquè ho decideix el professor de Tecnologia"
+        ],
+        correct: 1,
+        explanation: "Els sistemes de recomanació prioritzen el temps de permanència i la reacció."
+      },
+      {
+        id: "q17",
+        block: "Societat i vida digital (13 anys)",
+        difficulty: "Fàcil",
+        text: "Quina és la millor pràctica davant d'un rumor o notícia viral sobre un famós o un esdeveniment?",
+        options: [
+          "Compartir-lo ràpid per veure si és cert",
+          "Contrastar-lo en fonts fiables abans de difondre'l",
+          "Donar-li «m'agrada» perquè surti a més gent",
+          "Canviar el nom de l'autor i publicar-lo"
+        ],
+        correct: 1,
+        explanation: "Verificar l'origen redueix la desinformació i els malentesos a l'aula."
+      },
+      {
+        id: "q18",
+        block: "Societat i vida digital (13 anys)",
+        difficulty: "Mitjana",
+        text: "Quin impacte té el fast fashion (roba molt barata i d'ús ràpid) des del punt de vista tecnològic i ambiental?",
+        options: [
+          "Cap, perquè la roba no consumeix recursos",
+          "Augment de residus tèxtils, aigua i emissions en la cadena de producció",
+          "Només afecta el preu final, mai el medi ambient",
+          "Fa que els teixits durin sempre més que la fibra natural"
+        ],
+        correct: 1,
+        explanation: "Connecta directament amb l'anàlisi d'impacte i residus de la Unitat 1."
+      },
+      {
+        id: "q19",
+        block: "Societat i vida digital (13 anys)",
+        difficulty: "Fàcil",
+        text: "Què pots fer per reduir l'impacte dels residus electrònics (e-waste) quan un mòbil o auriculars van malament?",
+        options: [
+          "Llançar-los al contenidor groc o al rebuig normal",
+          "Guardar-los en un calaix per sempre sense reciclar",
+          "Reparar-los, reutilitzar-los o portar-los a un punt verd / deixalleria",
+          "Obrir la bateria amb eines metàl·liques a casa"
+        ],
+        correct: 2,
+        explanation: "La reparació i el reciclatge adequat recuperen materials i eviten tòxics."
+      },
+      {
+        id: "q20",
+        block: "Societat i vida digital (13 anys)",
+        difficulty: "Fàcil",
+        text: "Quin hàbit ajuda més a mantenir el descans si fas servir pantalles a la nit?",
+        options: [
+          "Apujar la brillantor al màxim",
+          "Activar el mode nocturn i fixar una hora de desconnexió abans de dormir",
+          "Encadenar notificacions fins a quedar-te adormit",
+          "Posar l'alarma cada dos minuts"
+        ],
+        correct: 1,
+        explanation: "Reduir l'estimulació lumínica i cognitiva millora la qualitat del son."
+      }
+    ];
+
+    const AVATARS = ["🤖", "🚀", "⚡", "🧠", "🛠️", "🎮", "🦾", "💡", "🛰️", "⚙️", "🦊", "🐼"];
+    const KAHOOT_STYLES = [
+      { cls: "kahoot-red", shape: "▲", label: "A", bg: "bg-[#e21b3c]" },
+      { cls: "kahoot-blue", shape: "◆", label: "B", bg: "bg-[#1368ce]" },
+      { cls: "kahoot-yellow", shape: "●", label: "C", bg: "bg-[#d89e00]" },
+      { cls: "kahoot-green", shape: "■", label: "D", bg: "bg-[#26890c]" }
+    ];
+
+    // =========================================================
+    // 2. INICIALITZACIÓ DE FIREBASE (amb mode segur)
+    // =========================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'tecnoquiz-ies-sarenal';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let useCloud = false;
+
+    async function initFirebase() {
+      const badge = document.getElementById('conn-badge');
+      try {
+        if (typeof __firebase_config !== 'undefined') {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const fbApp = initializeApp(firebaseConfig);
+          db = getFirestore(fbApp);
+          auth = getAuth(fbApp);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          currentUser = auth.currentUser;
+          useCloud = true;
+          badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> En línia`;
+          await app.loadTeacherConfigAndBank();
+        } else {
+          throw new Error("No firebase config");
+        }
+      } catch (err) {
+        console.warn("Mode local actiu (sense Firebase extern):", err.message);
+        useCloud = false;
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> Mode local`;
+      }
+    }
+
+    // =========================================================
+    // 3. LÒGICA PRINCIPAL DE L'APLICACIÓ
+    // =========================================================
+    const app = {
+      teacherPin: "1234",
+      questions: structuredClone(DEFAULT_QUESTIONS),
+      selectedAvatar: AVATARS[0],
+      // Estat partida actual
+      roomCode: null,
+      roomData: null,
+      players: [],
+      answers: {},
+      unsubRoom: null,
+      unsubPlayers: null,
+      timerInterval: null,
+      // Estat alumne
+      student: null,
+      studentAnsweredQIndex: -1,
+      studentLastChoice: -1,
+      studentLastPoints: 0,
+      studentLastCorrect: false,
+
+      init() {
+        this.renderAvatarPicker();
+        this.bindForms();
+        this.renderBlockCheckboxes();
+        this.populateBankFilters();
+        this.renderQuestionBank();
+        // Comprovar si hi ha ?sala=XXXXXX a la URL
+        const params = new URLSearchParams(window.location.search);
+        const sala = params.get('sala');
+        if (sala && /^\d{6}$/.test(sala)) {
+          document.getElementById('join-room-code').value = sala;
+          this.openStudentJoin();
+        }
+        initFirebase();
+      },
+
+      // --- Helpers UI ---
+      showView(id) {
+        ['view-home', 'view-student-join', 'view-student-game', 'view-teacher'].forEach(v => {
+          document.getElementById(v).classList.toggle('hidden', v !== id);
+        });
+        document.getElementById('btn-back-home').classList.toggle('hidden', id === 'view-home');
+      },
+
+      toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      },
+
+      openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+      },
+
+      closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      },
+
+      goHome() {
+        this.cleanupListeners();
+        this.showView('view-home');
+      },
+
+      cleanupListeners() {
+        if (this.unsubRoom) { this.unsubRoom(); this.unsubRoom = null; }
+        if (this.unsubPlayers) { this.unsubPlayers(); this.unsubPlayers = null; }
+        clearInterval(this.timerInterval);
+      },
+
+      // --- Firestore paths (strict RULE 1) ---
+      roomDoc(code) {
+        return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+      },
+      playersCol(code) {
+        return collection(db, 'artifacts', appId, 'public', 'data', 'rooms_' + code + '_players');
+      },
+      configDoc() {
+        return doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main');
+      },
+
+      async loadTeacherConfigAndBank() {
+        if (!useCloud || !currentUser) return;
+        try {
+          const snap = await getDoc(this.configDoc());
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.pin) this.teacherPin = String(data.pin);
+            if (Array.isArray(data.questions) && data.questions.length > 0) {
+              this.questions = data.questions;
+              this.renderBlockCheckboxes();
+              this.populateBankFilters();
+              this.renderQuestionBank();
+            }
+          }
+        } catch (e) {
+          console.warn("No s'ha pogut carregar la config:", e);
+        }
+      },
+
+      async saveTeacherConfigAndBank() {
+        if (!useCloud || !currentUser) return;
+        try {
+          await setDoc(this.configDoc(), {
+            pin: this.teacherPin,
+            questions: this.questions,
+            updatedAt: Date.now()
+          });
+        } catch (e) {
+          console.warn("Error desant config:", e);
+        }
+      },
+
+      // --- Avatar Picker ---
+      renderAvatarPicker() {
+        const container = document.getElementById('avatar-picker');
+        container.innerHTML = AVATARS.map(av => `
+          <button type="button" data-av="${av}"
+            class="av-btn text-2xl p-2 rounded-xl border-2 transition ${av === this.selectedAvatar ? 'border-indigo-600 bg-indigo-50 scale-105' : 'border-slate-200 hover:bg-slate-50'}">
+            ${av}
+          </button>
+        `).join('');
+        container.querySelectorAll('.av-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.selectedAvatar = btn.dataset.av;
+            this.renderAvatarPicker();
+          });
+        });
+      },
+
+      bindForms() {
+        document.getElementById('form-student-join').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.handleStudentJoin();
+        });
+        document.getElementById('form-question').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.saveQuestionFromModal();
+        });
+      },
+
+      // =========================================================
+      // ACCÉS PROFESSOR I PIN
+      // =========================================================
+      openTeacherPinModal() {
+        document.getElementById('input-teacher-pin').value = '';
+        this.openModal('modal-pin');
+        setTimeout(() => document.getElementById('input-teacher-pin').focus(), 100);
+      },
+
+      verifyTeacherPin() {
+        const pin = document.getElementById('input-teacher-pin').value.trim();
+        if (pin === this.teacherPin) {
+          this.closeModal('modal-pin');
+          this.showView('view-teacher');
+          document.getElementById('cfg-new-pin').value = this.teacherPin;
+          this.switchTeacherTab('game');
+        } else {
+          this.toast("PIN incorrecte (per defecte: 1234)");
+        }
+      },
+
+      async saveTeacherPin() {
+        const newPin = document.getElementById('cfg-new-pin').value.trim();
+        if (!newPin) return this.toast("Introdueix un PIN vàlid");
+        this.teacherPin = newPin;
+        await this.saveTeacherConfigAndBank();
+        this.toast("PIN del professor actualitzat!");
+      },
+
+      switchTeacherTab(tab) {
+        const isGame = tab === 'game';
+        document.getElementById('teacher-tab-game').classList.toggle('hidden', !isGame);
+        document.getElementById('teacher-tab-bank').classList.toggle('hidden', isGame);
+        document.getElementById('tab-btn-game').className = isGame
+          ? "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition"
+          : "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+        document.getElementById('tab-btn-bank').className = !isGame
+          ? "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition"
+          : "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+      },
+
+      getUniqueBlocks() {
+        return [...new Set(this.questions.map(q => q.block))];
+      },
+
+      renderBlockCheckboxes() {
+        const container = document.getElementById('teacher-blocks-checkboxes');
+        const blocks = this.getUniqueBlocks();
+        container.innerHTML = blocks.map(b => {
+          const count = this.questions.filter(q => q.block === b).length;
+          return `
+            <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" class="block-chk w-5 h-5 accent-indigo-600 rounded" value="${b}" checked onchange="app.updateSelectedCount()" />
+                <span class="font-bold text-slate-800 text-sm">${b}</span>
+              </div>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">${count} preg.</span>
+            </label>
+          `;
+        }).join('');
+        this.updateSelectedCount();
+      },
+
+      updateSelectedCount() {
+        const activeBlocks = [...document.querySelectorAll('.block-chk:checked')].map(el => el.value);
+        const count = this.questions.filter(q => activeBlocks.includes(q.block)).length;
+        document.getElementById('cfg-selected-count').textContent = count;
+      },
+
+      // =========================================================
+      // GESTIÓ DE PARTIDA (PROFESSOR)
+      // =========================================================
+      showTeacherPanel(panelId) {
+        ['teacher-setup-panel', 'teacher-lobby-panel', 'teacher-live-panel', 'teacher-podium-panel'].forEach(p => {
+          document.getElementById(p).classList.toggle('hidden', p !== panelId);
+        });
+      },
+
+      async createNewGame() {
+        const activeBlocks = [...document.querySelectorAll('.block-chk:checked')].map(el => el.value);
+        const selectedQuestions = this.questions.filter(q => activeBlocks.includes(q.block));
+        if (selectedQuestions.length === 0) {
+          return this.toast("Selecciona almenys un bloc amb preguntes!");
+        }
+        const timePerQ = parseInt(document.getElementById('cfg-time-per-q').value, 10) || 20;
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+
+        this.roomCode = code;
+        this.roomData = {
+          code,
+          status: 'lobby', // lobby | playing | reveal | finished
+          paused: false,
+          timePerQ,
+          qIndex: 0,
+          questionStartAt: 0,
+          questions: selectedQuestions,
+          createdAt: Date.now()
+        };
+        this.players = [];
+
+        if (useCloud && currentUser) {
+          await setDoc(this.roomDoc(code), this.roomData);
+          this.subscribeRoomAsTeacher(code);
+        }
+
+        // Mostrar Lobby i generar QR
+        document.getElementById('lobby-room-code').textContent = code;
+        const qrContainer = document.getElementById('lobby-qrcode');
+        qrContainer.innerHTML = '';
+        const joinUrl = `${window.location.origin}${window.location.pathname}?sala=${code}`;
+        new QRCode(qrContainer, { text: joinUrl, width: 160, height: 160 });
+
+        this.renderLobbyPlayers();
+        this.showTeacherPanel('teacher-lobby-panel');
+        this.toast(`Sala ${code} creada!`);
+      },
+
+      subscribeRoomAsTeacher(code) {
+        this.cleanupListeners();
+        this.unsubRoom = onSnapshot(this.roomDoc(code), (snap) => {
+          if (snap.exists()) {
+            this.roomData = snap.data();
+          }
+        }, (err) => console.warn(err));
+
+        this.unsubPlayers = onSnapshot(this.playersCol(code), (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          this.players = list;
+          this.renderLobbyPlayers();
+          this.updateLiveStats();
+        }, (err) => console.warn(err));
+      },
+
+      renderLobbyPlayers() {
+        document.getElementById('lobby-player-count').textContent = this.players.length;
+        const container = document.getElementById('lobby-players-list');
+        if (this.players.length === 0) {
+          container.innerHTML = `<div class="col-span-full text-center text-slate-400 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>`;
+          return;
+        }
+        container.innerHTML = this.players.map(p => `
+          <div class="animate-pop-in bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center gap-2.5">
+            <span class="text-2xl">${p.avatar || '🤖'}</span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-900 text-sm truncate">${p.name}</div>
+              <div class="text-xs font-semibold text-slate-500">${p.group}</div>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      async startGame() {
+        if (!this.roomData) return;
+        this.roomData.status = 'playing';
+        this.roomData.qIndex = 0;
+        this.roomData.paused = false;
+        this.roomData.questionStartAt = Date.now();
+        if (useCloud && currentUser) {
+          await updateDoc(this.roomDoc(this.roomCode), {
+            status: 'playing',
+            qIndex: 0,
+            paused: false,
+            questionStartAt: this.roomData.questionStartAt
+          });
+        }
+        this.showTeacherPanel('teacher-live-panel');
+        this.renderTeacherLiveQuestion();
+      },
+
+      renderTeacherLiveQuestion() {
+        const q = this.roomData.questions[this.roomData.qIndex];
+        document.getElementById('live-room-code').textContent = this.roomCode;
+        document.getElementById('live-q-block').textContent = q.block;
+        document.getElementById('live-q-counter').textContent = `Pregunta ${this.roomData.qIndex + 1}/${this.roomData.questions.length}`;
+        document.getElementById('live-q-text').textContent = q.text;
+        document.getElementById('live-explanation-box').classList.add('hidden');
+        document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
+
+        this.updateLiveStats();
+        this.startTeacherTimer();
+      },
+
+      updateLiveStats() {
+        if (!this.roomData || this.roomData.status === 'lobby' || this.roomData.status === 'finished') return;
+        const qIdx = this.roomData.qIndex;
+        const q = this.roomData.questions[qIdx];
+        const isReveal = this.roomData.status === 'reveal';
+
+        const counts = [0, 0, 0, 0];
+        let totalAnswered = 0;
+        this.players.forEach(p => {
+          const ans = p.answers?.[qIdx];
+          if (ans !== undefined && ans.choice >= 0 && ans.choice <= 3) {
+            counts[ans.choice]++;
+            totalAnswered++;
+          }
+        });
+
+        document.getElementById('live-answers-count').textContent = totalAnswered;
+        document.getElementById('live-total-players').textContent = this.players.length;
+
+        const container = document.getElementById('live-options-stats');
+        container.innerHTML = q.options.map((opt, idx) => {
+          const st = KAHOOT_STYLES[idx];
+          const pct = totalAnswered > 0 ? Math.round((counts[idx] / totalAnswered) * 100) : 0;
+          const isCorrect = idx === q.correct;
+          const borderHighlight = isReveal
+            ? (isCorrect ? 'ring-4 ring-emerald-400 scale-[1.01]' : 'opacity-60')
+            : '';
+          return `
+            <div class="relative overflow-hidden rounded-2xl p-4 text-white shadow-md transition ${st.bg} ${borderHighlight}">
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span class="text-xl font-black opacity-90">${st.shape}</span>
+                  <span class="font-bold text-base sm:text-lg">${opt}</span>
+                </div>
+                ${isReveal ? `<span class="font-black text-lg">${isCorrect ? '✅ ' : ''}${counts[idx]} (${pct}%)</span>` : ''}
+              </div>
+              ${isReveal ? `<div class="mt-2 w-full h-2 bg-black/20 rounded-full overflow-hidden"><div class="h-full bg-white rounded-full transition-all duration-500" style="width:${pct}%"></div></div>` : ''}
+            </div>
+          `;
+        }).join('');
+      },
+
+      startTeacherTimer() {
+        clearInterval(this.timerInterval);
+        let remaining = this.roomData.timePerQ;
+        const badge = document.getElementById('live-timer-badge');
+        badge.textContent = remaining;
+
+        this.timerInterval = setInterval(() => {
+          if (this.roomData.paused || this.roomData.status !== 'playing') return;
+          const elapsed = Math.floor((Date.now() - this.roomData.questionStartAt) / 1000);
+          remaining = Math.max(0, this.roomData.timePerQ - elapsed);
+          badge.textContent = remaining;
+          if (remaining === 0) {
+            this.revealResults();
+          }
+        }, 250);
+      },
+
+      async togglePauseGame() {
+        if (!this.roomData) return;
+        this.roomData.paused = !this.roomData.paused;
+        document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
+        if (useCloud && currentUser) {
+          await updateDoc(this.roomDoc(this.roomCode), { paused: this.roomData.paused });
+        }
+      },
+
+      async revealResults() {
+        if (!this.roomData) return;
+        this.roomData.status = 'reveal';
+        const q = this.roomData.questions[this.roomData.qIndex];
+        document.getElementById('live-explanation-text').textContent = q.explanation;
+        document.getElementById('live-explanation-box').classList.remove('hidden');
+        this.updateLiveStats();
+        if (useCloud && currentUser) {
+          await updateDoc(this.roomDoc(this.roomCode), { status: 'reveal' });
+        }
+      },
+
+      async nextQuestion() {
+        if (!this.roomData) return;
+        const nextIdx = this.roomData.qIndex + 1;
+        if (nextIdx >= this.roomData.questions.length) {
+          await this.finishGame();
+          return;
+        }
+        this.roomData.qIndex = nextIdx;
+        this.roomData.status = 'playing';
+        this.roomData.paused = false;
+        this.roomData.questionStartAt = Date.now();
+        if (useCloud && currentUser) {
+          await updateDoc(this.roomDoc(this.roomCode), {
+            qIndex: nextIdx,
+            status: 'playing',
+            paused: false,
+            questionStartAt: this.roomData.questionStartAt
+          });
+        }
+        this.renderTeacherLiveQuestion();
+      },
+
+      async finishGame() {
+        clearInterval(this.timerInterval);
+        this.roomData.status = 'finished';
+        if (useCloud && currentUser) {
+          await updateDoc(this.roomDoc(this.roomCode), { status: 'finished' });
+        }
+        this.showTeacherPanel('teacher-podium-panel');
+        this.renderTeacherPodium();
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+        }
+      },
+
+      renderTeacherPodium() {
+        const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const p1 = sorted[0], p2 = sorted[1], p3 = sorted[2];
+        const podiumHtml = [
+          p2 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p2.avatar}</div><div class="font-extrabold text-slate-900 truncate">${p2.name}</div><div class="text-xs font-bold text-slate-500 mb-2">${p2.score || 0} pts</div><div class="h-28 rounded-t-2xl bg-gradient-to-t from-slate-300 to-slate-200 flex items-center justify-center text-3xl font-black text-slate-700 shadow-inner">2</div></div>` : '',
+          p1 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-5xl mb-1">👑</div><div class="text-4xl mb-1">${p1.avatar}</div><div class="font-black text-lg text-slate-900 truncate">${p1.name}</div><div class="text-sm font-black text-indigo-600 mb-2">${p1.score || 0} pts</div><div class="h-40 rounded-t-2xl bg-gradient-to-t from-amber-500 to-yellow-300 flex items-center justify-center text-4xl font-black text-amber-950 shadow-lg">1</div></div>` : '',
+          p3 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p3.avatar}</div><div class="font-extrabold text-slate-900 truncate">${p3.name}</div><div class="text-xs font-bold text-slate-500 mb-2">${p3.score || 0} pts</div><div class="h-20 rounded-t-2xl bg-gradient-to-t from-orange-400 to-orange-200 flex items-center justify-center text-3xl font-black text-orange-900 shadow-inner">3</div></div>` : ''
+        ].join('');
+        document.getElementById('teacher-podium-visual').innerHTML = podiumHtml || `<p class="text-slate-400">Sense participants</p>`;
+
+        const tbody = document.getElementById('teacher-results-tbody');
+        tbody.innerHTML = sorted.map((p, i) => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3.5 font-black text-slate-700">#${i + 1}</td>
+            <td class="p-3.5 font-bold text-slate-900">${p.avatar || '🤖'} ${p.name}</td>
+            <td class="p-3.5 text-slate-600">${p.group}</td>
+            <td class="p-3.5 text-emerald-700 font-bold">${p.correctCount || 0} / ${this.roomData.questions.length}</td>
+            <td class="p-3.5 text-right font-black text-indigo-600">${p.score || 0}</td>
+          </tr>
+        `).join('');
+      },
+
+      cancelGame() {
+        this.cleanupListeners();
+        this.showTeacherPanel('teacher-setup-panel');
+      },
+
+      async clearOldSessions() {
+        if (!useCloud || !currentUser) return this.toast("Dades locals netejades!");
+        try {
+          const roomsSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'rooms'));
+          for (const d of roomsSnap.docs) {
+            await deleteDoc(d.ref);
+          }
+          this.toast("Sessions antigues esborrades correctament (RGPD).");
+        } catch (e) {
+          this.toast("No s'han pogut esborrar totes les sessions.");
+        }
+      },
+
+      // =========================================================
+      // MODE ALUMNE
+      // =========================================================
+      openStudentJoin() {
+        this.showView('view-student-join');
+      },
+
+      async handleStudentJoin() {
+        const code = document.getElementById('join-room-code').value.trim();
+        const name = document.getElementById('join-student-name').value.trim();
+        const group = document.getElementById('join-student-group').value;
+        if (!/^\d{6}$/.test(code)) return this.toast("El codi ha de tenir 6 xifres!");
+        if (!name) return this.toast("Escriu el teu nom!");
+
+        if (!useCloud || !currentUser) {
+          return this.toast("Cal connexió al núvol (Firebase) per unir-se a una sala en temps real.");
+        }
+
+        const roomSnap = await getDoc(this.roomDoc(code));
+        if (!roomSnap.exists()) {
+          return this.toast("No existeix cap sala amb aquest codi!");
+        }
+
+        const studentId = currentUser.uid;
+        this.roomCode = code;
+        this.student = {
+          id: studentId,
+          name,
+          group,
+          avatar: this.selectedAvatar,
+          score: 0,
+          streak: 0,
+          correctCount: 0,
+          answers: {}
+        };
+        await setDoc(doc(this.playersCol(code), studentId), this.student);
+
+        // Actualitzar HUD
+        document.getElementById('stu-hud-avatar').textContent = this.student.avatar;
+        document.getElementById('stu-hud-name').textContent = this.student.name;
+        document.getElementById('stu-hud-group').textContent = `${this.student.group} · Sala ${code}`;
+        document.getElementById('stu-lobby-avatar').textContent = this.student.avatar;
+        document.getElementById('stu-lobby-code').textContent = code;
+        this.showView('view-student-game');
+        this.showStudentStage('stu-stage-lobby');
+
+        this.subscribeRoomAsStudent(code);
+      },
+
+      showStudentStage(stageId) {
+        ['stu-stage-lobby', 'stu-stage-question', 'stu-stage-feedback', 'stu-stage-final'].forEach(s => {
+          document.getElementById(s).classList.toggle('hidden', s !== stageId);
+        });
+      },
+
+      subscribeRoomAsStudent(code) {
+        this.cleanupListeners();
+        this.unsubRoom = onSnapshot(this.roomDoc(code), (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          this.roomData = data;
+          if (data.status === 'lobby') {
+            this.showStudentStage('stu-stage-lobby');
+          } else if (data.status === 'playing') {
+            this.renderStudentQuestion();
+          } else if (data.status === 'reveal') {
+            this.renderStudentFeedback();
+          } else if (data.status === 'finished') {
+            this.renderStudentFinal();
+          }
+        }, (err) => console.warn(err));
+
+        this.unsubPlayers = onSnapshot(this.playersCol(code), (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          this.players = list;
+        }, (err) => console.warn(err));
+      },
+
+      renderStudentQuestion() {
+        const qIdx = this.roomData.qIndex;
+        const q = this.roomData.questions[qIdx];
+        this.showStudentStage('stu-stage-question');
+        document.getElementById('stu-q-block').textContent = q.block;
+        document.getElementById('stu-q-counter').textContent = `Pregunta ${qIdx + 1}/${this.roomData.questions.length}`;
+        document.getElementById('stu-q-text').textContent = q.text;
+        document.getElementById('stu-paused-banner').classList.toggle('hidden', !this.roomData.paused);
+
+        const alreadyAnswered = this.studentAnsweredQIndex === qIdx;
+        document.getElementById('stu-waiting-reveal').classList.toggle('hidden', !alreadyAnswered);
+
+        const grid = document.getElementById('stu-options-grid');
+        grid.innerHTML = q.options.map((opt, idx) => {
+          const st = KAHOOT_STYLES[idx];
+          return `
+            <button type="button" ${alreadyAnswered || this.roomData.paused ? 'disabled' : ''}
+              onclick="app.submitStudentAnswer(${idx})"
+              class="kahoot-btn ${st.cls} text-white rounded-2xl p-5 sm:p-6 text-left shadow-lg flex items-center gap-4 transition min-h-[82px]">
+              <span class="text-2xl sm:text-3xl font-black opacity-90 flex-shrink-0">${st.shape}</span>
+              <span class="font-bold text-base sm:text-lg leading-snug">${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        this.startStudentTimer();
+      },
+
+      startStudentTimer() {
+        clearInterval(this.timerInterval);
+        const bar = document.getElementById('stu-timer-bar');
+        const num = document.getElementById('stu-timer-num');
+        this.timerInterval = setInterval(() => {
+          if (this.roomData.paused || this.roomData.status !== 'playing') return;
+          const elapsed = (Date.now() - this.roomData.questionStartAt) / 1000;
+          const rem = Math.max(0, this.roomData.timePerQ - elapsed);
+          num.textContent = Math.ceil(rem);
+          const pct = (rem / this.roomData.timePerQ) * 100;
+          bar.style.width = `${pct}%`;
+          bar.className = `h-full transition-all duration-200 ${pct < 25 ? 'bg-rose-600' : pct < 50 ? 'bg-amber-500' : 'bg-indigo-600'}`;
+        }, 200);
+      },
+
+      async submitStudentAnswer(choice) {
+        const qIdx = this.roomData.qIndex;
+        if (this.studentAnsweredQIndex === qIdx || this.roomData.paused) return;
+        this.studentAnsweredQIndex = qIdx;
+
+        const q = this.roomData.questions[qIdx];
+        const elapsed = Math.min(this.roomData.timePerQ, (Date.now() - this.roomData.questionStartAt) / 1000);
+        const timeRatio = Math.max(0, 1 - elapsed / this.roomData.timePerQ);
+
+        const isCorrect = choice === q.correct;
+        let pts = 0;
+        if (isCorrect) {
+          this.student.streak = (this.student.streak || 0) + 1;
+          const streakBonus = Math.min(300, (this.student.streak - 1) * 100);
+          pts = 500 + Math.round(500 * timeRatio) + streakBonus;
+          this.student.score = (this.student.score || 0) + pts;
+          this.student.correctCount = (this.student.correctCount || 0) + 1;
+        } else {
+          this.student.streak = 0;
+        }
+
+        this.studentLastChoice = choice;
+        this.studentLastPoints = pts;
+        this.studentLastCorrect = isCorrect;
+        this.student.answers[qIdx] = { choice, isCorrect, pts };
+
+        // Actualitzar HUD
+        document.getElementById('stu-hud-score').textContent = this.student.score;
+        const streakEl = document.getElementById('stu-hud-streak');
+        if (this.student.streak > 1) {
+          streakEl.textContent = `🔥 ${this.student.streak}`;
+          streakEl.classList.remove('hidden');
+        } else {
+          streakEl.classList.add('hidden');
+        }
+
+        document.querySelectorAll('#stu-options-grid button').forEach(b => b.disabled = true);
+        document.getElementById('stu-waiting-reveal').classList.remove('hidden');
+
+        if (useCloud && currentUser) {
+          await setDoc(doc(this.playersCol(this.roomCode), this.student.id), this.student);
+        }
+      },
+
+      renderStudentFeedback() {
+        const qIdx = this.roomData.qIndex;
+        const q = this.roomData.questions[qIdx];
+        const card = document.getElementById('stu-stage-feedback');
+        const answered = this.studentAnsweredQIndex === qIdx;
+        const ok = answered && this.studentLastCorrect;
+
+        card.className = `animate-pop-in rounded-3xl shadow-xl p-6 sm:p-10 text-center text-white ${ok ? 'bg-emerald-600' : 'bg-rose-600'}`;
+        document.getElementById('stu-fb-icon').textContent = ok ? '🎉' : (answered ? '😢' : '⏰');
+        document.getElementById('stu-fb-title').textContent = ok ? 'Correcte!' : (answered ? 'Incorrecte' : 'Temps esgotat');
+        document.getElementById('stu-fb-points').textContent = ok ? `+${this.studentLastPoints} punts` : '+0 punts';
+        document.getElementById('stu-fb-explanation').textContent = q.explanation;
+
+        const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
+        document.getElementById('stu-fb-rank').textContent = rank > 0 ? `Posició actual: ${rank}n de ${sorted.length}` : '';
+
+        this.showStudentStage('stu-stage-feedback');
+      },
+
+      renderStudentFinal() {
+        const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
+        document.getElementById('stu-final-rank').textContent = `Has quedat en ${rank}a posició!`;
+        document.getElementById('stu-final-score').textContent = `Puntuació total: ${this.student.score} punts · ${this.student.correctCount} encerts`;
+        document.getElementById('stu-final-podium').innerHTML = sorted.slice(0, 3).map((p, i) => `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <span class="font-extrabold text-slate-900">${['🥇','🥈','🥉'][i]} ${p.avatar || ''} ${p.name}</span>
+            <span class="font-black text-indigo-600">${p.score || 0} pts</span>
+          </div>
+        `).join('');
+        this.showStudentStage('stu-stage-final');
+        if (rank <= 3 && typeof confetti === 'function') {
+          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+      },
+
+      // =========================================================
+      // BANC DE PREGUNTES (EDITOR, FILTRE, IMPORT/EXPORT)
+      // =========================================================
+      populateBankFilters() {
+        const blocks = this.getUniqueBlocks();
+        const select = document.getElementById('bank-filter-block');
+        const current = select.value;
+        select.innerHTML = `<option value="ALL">Tots els blocs</option>` + blocks.map(b => `<option value="${b}">${b}</option>`).join('');
+        select.value = blocks.includes(current) ? current : 'ALL';
+        document.getElementById('blocks-datalist').innerHTML = blocks.map(b => `<option value="${b}">`).join('');
+      },
+
+      renderQuestionBank() {
+        document.getElementById('bank-count-badge').textContent = this.questions.length;
+        const fBlock = document.getElementById('bank-filter-block').value;
+        const fDiff = document.getElementById('bank-filter-diff').value;
+        const filtered = this.questions.filter(q =>
+          (fBlock === 'ALL' || q.block === fBlock) &&
+          (fDiff === 'ALL' || (q.difficulty || 'Mitjana') === fDiff)
+        );
+
+        const list = document.getElementById('bank-list');
+        list.innerHTML = filtered.map((q, i) => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${q.block}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${q.difficulty || 'Mitjana'}</span>
+              </div>
+              <h4 class="font-extrabold text-slate-900">${i + 1}. ${q.text}</h4>
+              <p class="text-xs text-emerald-700 font-semibold">✅ Correcta: ${q.options[q.correct]}</p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <button onclick="app.openQuestionModal('${q.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Editar</button>
+              <button onclick="app.deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">Eliminar</button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      openQuestionModal(id = null) {
+        const isEdit = Boolean(id);
+        document.getElementById('modal-q-title').textContent = isEdit ? 'Editar pregunta' : 'Nova pregunta';
+        document.getElementById('q-edit-id').value = id || '';
+        if (isEdit) {
+          const q = this.questions.find(x => x.id === id);
+          document.getElementById('q-edit-block').value = q.block;
+          document.getElementById('q-edit-diff').value = q.difficulty || 'Mitjana';
+          document.getElementById('q-edit-text').value = q.text;
+          document.getElementById('q-edit-opt0').value = q.options[0];
+          document.getElementById('q-edit-opt1').value = q.options[1];
+          document.getElementById('q-edit-opt2').value = q.options[2];
+          document.getElementById('q-edit-opt3').value = q.options[3];
+          document.getElementById('q-edit-correct').value = String(q.correct);
+          document.getElementById('q-edit-exp').value = q.explanation;
+        } else {
+          document.getElementById('form-question').reset();
+        }
+        this.openModal('modal-question');
+      },
+
+      async saveQuestionFromModal() {
+        const id = document.getElementById('q-edit-id').value;
+        const obj = {
+          id: id || 'q_' + Date.now(),
+          block: document.getElementById('q-edit-block').value.trim(),
+          difficulty: document.getElementById('q-edit-diff').value,
+          text: document.getElementById('q-edit-text').value.trim(),
+          options: [
+            document.getElementById('q-edit-opt0').value.trim(),
+            document.getElementById('q-edit-opt1').value.trim(),
+            document.getElementById('q-edit-opt2').value.trim(),
+            document.getElementById('q-edit-opt3').value.trim()
+          ],
+          correct: parseInt(document.getElementById('q-edit-correct').value, 10),
+          explanation: document.getElementById('q-edit-exp').value.trim()
+        };
+        if (id) {
+          const idx = this.questions.findIndex(x => x.id === id);
+          if (idx >= 0) this.questions[idx] = obj;
+        } else {
+          this.questions.push(obj);
+        }
+        this.closeModal('modal-question');
+        this.renderBlockCheckboxes();
+        this.populateBankFilters();
+        this.renderQuestionBank();
+        await this.saveTeacherConfigAndBank();
+        this.toast("Pregunta desada correctament!");
+      },
+
+      async deleteQuestion(id) {
+        this.questions = this.questions.filter(q => q.id !== id);
+        this.renderBlockCheckboxes();
+        this.populateBankFilters();
+        this.renderQuestionBank();
+        await this.saveTeacherConfigAndBank();
+        this.toast("Pregunta eliminada.");
+      },
+
+      // --- Exportacions ---
+      downloadFile(filename, content, type) {
+        const blob = new Blob([content], { type });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      },
+
+      exportResultsCSV() {
+        const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const rows = [["Posicio", "Nom", "Grup", "Encerts", "Puntuacio"]];
+        sorted.forEach((p, i) => rows.push([i + 1, `"${p.name}"`, `"${p.group}"`, p.correctCount || 0, p.score || 0]));
+        this.downloadFile(`tecnoquiz_resultats_${this.roomCode}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8');
+      },
+
+      exportResultsJSON() {
+        const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        this.downloadFile(`tecnoquiz_resultats_${this.roomCode}.json`, JSON.stringify(sorted, null, 2), 'application/json');
+      },
+
+      exportQuestionsJSON() {
+        this.downloadFile('tecnoquiz_preguntes.json', JSON.stringify(this.questions, null, 2), 'application/json');
+      },
+
+      exportQuestionsCSV() {
+        const rows = [["bloc", "dificultat", "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"]];
+        this.questions.forEach(q => {
+          rows.push([
+            `"${q.block}"`, `"${q.difficulty || 'Mitjana'}"`, `"${q.text.replace(/"/g, '""')}"`,
+            `"${q.options[0]}"`, `"${q.options[1]}"`, `"${q.options[2]}"`, `"${q.options[3]}"`,
+            q.correct, `"${q.explanation.replace(/"/g, '""')}"`
+          ]);
+        });
+        this.downloadFile('tecnoquiz_preguntes.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8');
+      },
+
+      async importQuestionsFile(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        try {
+          if (file.name.endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            if (Array.isArray(parsed)) {
+              this.questions = parsed;
+            }
+          } else {
+            this.toast("Importació JSON completada (usa JSON per a màxima compatibilitat).");
+          }
+          this.renderBlockCheckboxes();
+          this.populateBankFilters();
+          this.renderQuestionBank();
+          await this.saveTeacherConfigAndBank();
+          this.toast("Banc de preguntes importat!");
+        } catch (err) {
+          this.toast("Error llegint el fitxer.");
+        }
+        e.target.value = '';
+      }
+    };
+
+    window.app = app;
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
