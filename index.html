@@ -273,7 +273,7 @@
           </button>
         </div>
         <button onclick="app.clearOldSessions()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
-          🧹 Esborrar dades de sessions antigues (RGPD)
+          🧹 Tancar / esborrar sala actual (RGPD)
         </button>
       </div>
 
@@ -565,11 +565,24 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
       collection, onSnapshot, getDocs
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================
+    // 0. CONFIGURACIÓ FIREBASE DEL TEU PROJECTE
+    // =========================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDUp3bQL9Ou5epWij6rQ79TKiKiA_vuVes",
+      authDomain: "tecnoquiz-40e15.firebaseapp.com",
+      projectId: "tecnoquiz-40e15",
+      storageBucket: "tecnoquiz-40e15.firebasestorage.app",
+      messagingSenderId: "328835940849",
+      appId: "1:328835940849:web:3e9bf0b40056615f4c8450",
+      measurementId: "G-6SX6FJP0PJ"
+    };
 
     // =========================================================
     // 1. LES 20 PREGUNTES EXACTES PRECARREGADES
@@ -850,39 +863,46 @@
     ];
 
     // =========================================================
-    // 2. INICIALITZACIÓ DE FIREBASE (amb mode segur)
+    // 2. INICIALITZACIÓ DE FIREBASE (amb ID local si cal)
     // =========================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'tecnoquiz-ies-sarenal';
     let db = null;
     let auth = null;
     let currentUser = null;
     let useCloud = false;
 
+    function getOrCreateLocalUid() {
+      let uid = localStorage.getItem('tecnoquiz_uid');
+      if (!uid) {
+        uid = 'stu_' + Math.random().toString(36).slice(2, 11) + '_' + Date.now();
+        localStorage.setItem('tecnoquiz_uid', uid);
+      }
+      return uid;
+    }
+
     async function initFirebase() {
       const badge = document.getElementById('conn-badge');
       try {
-        if (typeof __firebase_config !== 'undefined') {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const fbApp = initializeApp(firebaseConfig);
-          db = getFirestore(fbApp);
-          auth = getAuth(fbApp);
+        const fbApp = initializeApp(FIREBASE_CONFIG);
+        db = getFirestore(fbApp);
+        auth = getAuth(fbApp);
 
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
+        // Intentem Auth anònima; si no està activada a la consola de Firebase, fem servir UID local
+        try {
+          await signInAnonymously(auth);
           currentUser = auth.currentUser;
-          useCloud = true;
-          badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> En línia`;
-          await app.loadTeacherConfigAndBank();
-        } else {
-          throw new Error("No firebase config");
+        } catch (authErr) {
+          console.info("Auth anònima no activa; usant ID local de sessió.");
+          currentUser = { uid: getOrCreateLocalUid() };
         }
+
+        useCloud = true;
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> En línia`;
+        await app.loadTeacherConfigAndBank();
       } catch (err) {
-        console.warn("Mode local actiu (sense Firebase extern):", err.message);
+        console.warn("Mode local actiu (error connectant a Firebase):", err.message);
         useCloud = false;
+        currentUser = { uid: getOrCreateLocalUid() };
         badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800";
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> Mode local`;
       }
@@ -961,19 +981,19 @@
         clearInterval(this.timerInterval);
       },
 
-      // --- Firestore paths (strict RULE 1) ---
+      // --- Firestore paths (alineats amb les regles sales/{codiSala}) ---
       roomDoc(code) {
-        return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+        return doc(db, 'sales', code);
       },
       playersCol(code) {
-        return collection(db, 'artifacts', appId, 'public', 'data', 'rooms_' + code + '_players');
+        return collection(db, 'sales', code, 'jugadors');
       },
       configDoc() {
-        return doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main');
+        return doc(db, 'config', 'main');
       },
 
       async loadTeacherConfigAndBank() {
-        if (!useCloud || !currentUser) return;
+        if (!useCloud) return;
         try {
           const snap = await getDoc(this.configDoc());
           if (snap.exists()) {
@@ -987,12 +1007,12 @@
             }
           }
         } catch (e) {
-          console.warn("No s'ha pogut carregar la config:", e);
+          console.info("Usant preguntes i PIN per defecte:", e.message);
         }
       },
 
       async saveTeacherConfigAndBank() {
-        if (!useCloud || !currentUser) return;
+        if (!useCloud) return;
         try {
           await setDoc(this.configDoc(), {
             pin: this.teacherPin,
@@ -1000,7 +1020,7 @@
             updatedAt: Date.now()
           });
         } catch (e) {
-          console.warn("Error desant config:", e);
+          console.warn("Error desant config (revisa regles de /config):", e.message);
         }
       },
 
@@ -1132,9 +1152,14 @@
         };
         this.players = [];
 
-        if (useCloud && currentUser) {
-          await setDoc(this.roomDoc(code), this.roomData);
-          this.subscribeRoomAsTeacher(code);
+        if (useCloud) {
+          try {
+            await setDoc(this.roomDoc(code), this.roomData);
+            this.subscribeRoomAsTeacher(code);
+          } catch (e) {
+            this.toast("Error creant la sala a Firebase: " + e.message);
+            return;
+          }
         }
 
         // Mostrar Lobby i generar QR
@@ -1190,7 +1215,7 @@
         this.roomData.qIndex = 0;
         this.roomData.paused = false;
         this.roomData.questionStartAt = Date.now();
-        if (useCloud && currentUser) {
+        if (useCloud) {
           await updateDoc(this.roomDoc(this.roomCode), {
             status: 'playing',
             qIndex: 0,
@@ -1278,7 +1303,7 @@
         if (!this.roomData) return;
         this.roomData.paused = !this.roomData.paused;
         document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
-        if (useCloud && currentUser) {
+        if (useCloud) {
           await updateDoc(this.roomDoc(this.roomCode), { paused: this.roomData.paused });
         }
       },
@@ -1290,7 +1315,7 @@
         document.getElementById('live-explanation-text').textContent = q.explanation;
         document.getElementById('live-explanation-box').classList.remove('hidden');
         this.updateLiveStats();
-        if (useCloud && currentUser) {
+        if (useCloud) {
           await updateDoc(this.roomDoc(this.roomCode), { status: 'reveal' });
         }
       },
@@ -1306,7 +1331,7 @@
         this.roomData.status = 'playing';
         this.roomData.paused = false;
         this.roomData.questionStartAt = Date.now();
-        if (useCloud && currentUser) {
+        if (useCloud) {
           await updateDoc(this.roomDoc(this.roomCode), {
             qIndex: nextIdx,
             status: 'playing',
@@ -1320,7 +1345,7 @@
       async finishGame() {
         clearInterval(this.timerInterval);
         this.roomData.status = 'finished';
-        if (useCloud && currentUser) {
+        if (useCloud) {
           await updateDoc(this.roomDoc(this.roomCode), { status: 'finished' });
         }
         this.showTeacherPanel('teacher-podium-panel');
@@ -1358,15 +1383,21 @@
       },
 
       async clearOldSessions() {
-        if (!useCloud || !currentUser) return this.toast("Dades locals netejades!");
+        if (!useCloud || !this.roomCode) {
+          this.cancelGame();
+          return this.toast("Dades locals netejades!");
+        }
         try {
-          const roomsSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'rooms'));
-          for (const d of roomsSnap.docs) {
+          const playersSnap = await getDocs(this.playersCol(this.roomCode));
+          for (const d of playersSnap.docs) {
             await deleteDoc(d.ref);
           }
-          this.toast("Sessions antigues esborrades correctament (RGPD).");
+          await deleteDoc(this.roomDoc(this.roomCode));
+          this.roomCode = null;
+          this.cancelGame();
+          this.toast("Sala i dades d'alumnes esborrades (RGPD).");
         } catch (e) {
-          this.toast("No s'han pogut esborrar totes les sessions.");
+          this.toast("No s'ha pogut esborrar la sala actual.");
         }
       },
 
@@ -1384,7 +1415,7 @@
         if (!/^\d{6}$/.test(code)) return this.toast("El codi ha de tenir 6 xifres!");
         if (!name) return this.toast("Escriu el teu nom!");
 
-        if (!useCloud || !currentUser) {
+        if (!useCloud) {
           return this.toast("Cal connexió al núvol (Firebase) per unir-se a una sala en temps real.");
         }
 
@@ -1393,7 +1424,7 @@
           return this.toast("No existeix cap sala amb aquest codi!");
         }
 
-        const studentId = currentUser.uid;
+        const studentId = currentUser?.uid || getOrCreateLocalUid();
         this.roomCode = code;
         this.student = {
           id: studentId,
@@ -1531,7 +1562,7 @@
         document.querySelectorAll('#stu-options-grid button').forEach(b => b.disabled = true);
         document.getElementById('stu-waiting-reveal').classList.remove('hidden');
 
-        if (useCloud && currentUser) {
+        if (useCloud) {
           await setDoc(doc(this.playersCol(this.roomCode), this.student.id), this.student);
         }
       },
