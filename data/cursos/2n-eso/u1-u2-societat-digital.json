@@ -1,0 +1,288 @@
+{
+  "curs": "2n ESO",
+  "materia": "Tecnologia i Digitalització",
+  "tema": "U1, U2 i Societat digital",
+  "autor": "Oriol Gómez",
+  "preguntes": [
+    {
+      "id": "u1-01",
+      "bloc": "Unitat 1 · Necessitats humanes i procés tecnològic",
+      "dificultat": "facil",
+      "pregunta": "Quina de les següents és una necessitat humana bàsica o primària?",
+      "opcions": [
+        "Comunicar-se a distància per xarxes socials",
+        "Beure aigua potable i protegir-se del clima",
+        "Tenir un rellotge intel·ligent",
+        "Jugar a videojocs en línia"
+      ],
+      "correcta": 1,
+      "explicacio": "Les necessitats bàsiques són indispensables per a la supervivència i la salut."
+    },
+    {
+      "id": "u1-02",
+      "bloc": "Unitat 1 · Necessitats humanes i procés tecnològic",
+      "dificultat": "facil",
+      "pregunta": "Segons els materials del curs, quin exemple correspon a una necessitat secundària?",
+      "opcions": [
+        "Sabates esportives per evitar ferides",
+        "Un depurador d'aigua",
+        "Un bus escolar per desplaçar-se",
+        "Un abric per a l'hivern"
+      ],
+      "correcta": 2,
+      "explicacio": "El bus escolar estalvia temps i esforç, però no és imprescindible per sobreviure."
+    },
+    {
+      "id": "u1-03",
+      "bloc": "Unitat 1 · Necessitats humanes i procés tecnològic",
+      "dificultat": "mitjana",
+      "pregunta": "Quins són els 3 grans pilars de la tecnologia?",
+      "opcions": [
+        "Disseny, publicitat i vendes",
+        "La necessitat, la ciència i la tècnica",
+        "El paper, el llapis i la regla",
+        "L'informàtica, el comerç i el reciclatge"
+      ],
+      "correcta": 1,
+      "explicacio": "La tecnologia uneix el «per què» (necessitat), el coneixement (ciència) i l'acció/habilitat (tècnica)."
+    },
+    {
+      "id": "u1-04",
+      "bloc": "Unitat 1 · Necessitats humanes i procés tecnològic",
+      "dificultat": "mitjana",
+      "pregunta": "Quina afirmació és certa segons l'activitat inicial de la Unitat 1?",
+      "opcions": [
+        "Els mobles de l'aula no són tecnologia",
+        "Només els ordinadors són tecnologia",
+        "L'aire que respirem o nosaltres mateixos no som tecnologia",
+        "Les parets i les pissarres no tenen component tecnològic"
+      ],
+      "correcta": 2,
+      "explicacio": "L'aula està plena de solucions creades per l'ésser humà per resoldre necessitats."
+    },
+    {
+      "id": "u1-05",
+      "bloc": "Unitat 1 · Necessitats humanes i procés tecnològic",
+      "dificultat": "mitjana",
+      "pregunta": "En el procés tecnològic, quin element ajuda a organitzar solucions abans de construir?",
+      "opcions": [
+        "La pluja d'idees i els diagrames de flux",
+        "Llançar el producte directament al mercat",
+        "Eliminar la fase d'avaluació",
+        "Fer el caixetí sense mesures"
+      ],
+      "correcta": 0,
+      "explicacio": "Entre els objectius de la unitat hi ha tècniques com la pluja d'idees i els diagrames de flux."
+    },
+    {
+      "id": "ei-06",
+      "bloc": "Unitat 1 · Enginyeria inversa",
+      "dificultat": "facil",
+      "pregunta": "Què significa fer enginyeria inversa sobre un objecte de classe?",
+      "opcions": [
+        "Dissenyar-lo des de zero sense mirar-lo",
+        "Recórrer les fases del procés tecnològic al revés a partir de l'objecte fet",
+        "Dibuixar-lo només amb escala d'ampliació 2:1",
+        "Fer-ne un anunci publicitari"
+      ],
+      "correcta": 1,
+      "explicacio": "S'observa l'objecte acabat per entendre'n la necessitat, els plànols, la construcció i l'impacte."
+    },
+    {
+      "id": "ei-07",
+      "bloc": "Unitat 1 · Enginyeria inversa",
+      "dificultat": "mitjana",
+      "pregunta": "Quina és la primera fase que es revisa en el recorregut invers de l'activitat?",
+      "opcions": [
+        "Anàlisi de la necessitat",
+        "Construcció",
+        "Comercialització i impacte",
+        "Cerca d'informació i idees"
+      ],
+      "correcta": 2,
+      "explicacio": "El full de registre comença per la fase 6 (comercialització, preu i residus) i baixa fins a la 1."
+    },
+    {
+      "id": "ei-08",
+      "bloc": "Unitat 1 · Enginyeria inversa",
+      "dificultat": "facil",
+      "pregunta": "A quina fase de l'enginyeria inversa pertany detectar quines eines i incidències van sorgir al taller?",
+      "opcions": [
+        "Fase 4 · Construcció",
+        "Fase 1 · Anàlisi de la necessitat",
+        "Fase 2 · Cerca d'informació",
+        "Fase 6 · Impacte ambiental"
+      ],
+      "correcta": 0,
+      "explicacio": "La construcció revisa el muntatge, els materials, les eines i les incidències."
+    },
+    {
+      "id": "ei-09",
+      "bloc": "Unitat 1 · Enginyeria inversa",
+      "dificultat": "facil",
+      "pregunta": "Quina pregunta correspon a la fase 5 (Verificació i avaluació)?",
+      "opcions": [
+        "Quin preu aproximat té al mercat?",
+        "Funciona correctament i compleix el 100% de la seva funció?",
+        "Quin era el primer bocet a mà alçada?",
+        "Quines mides té el full DIN A4?"
+      ],
+      "correcta": 1,
+      "explicacio": "Verificar i avaluar comprova el rendiment real de l'objecte."
+    },
+    {
+      "id": "u2-10",
+      "bloc": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+      "dificultat": "facil",
+      "pregunta": "Quin tipus de llapis és més adequat per traçar línies guia suaus en dibuix tècnic?",
+      "opcions": [
+        "5B",
+        "2B",
+        "2H o 4H",
+        "Un retolador gruixut"
+      ],
+      "correcta": 2,
+      "explicacio": "Els llapis de mina dura (H) s'usen per a dibuix tècnic i línies auxiliars."
+    },
+    {
+      "id": "u2-11",
+      "bloc": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+      "dificultat": "facil",
+      "pregunta": "Quins angles té l'escaire?",
+      "opcions": [
+        "90°, 60° i 30°",
+        "90°, 45° i 45°",
+        "120°, 30° i 30°",
+        "90°, 75° i 15°"
+      ],
+      "correcta": 1,
+      "explicacio": "L'escaire és un triangle rectangle isòsceles amb dos angles de 45° i un de 90°."
+    },
+    {
+      "id": "u2-12",
+      "bloc": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+      "dificultat": "mitjana",
+      "pregunta": "Quina propietat compleix el cartabó?",
+      "opcions": [
+        "Té dos costats iguals",
+        "La hipotenusa fa el doble que el catet menor",
+        "Només serveix per mesurar angles de 180°",
+        "És un semicercle graduat"
+      ],
+      "correcta": 1,
+      "explicacio": "El cartabó és un triangle rectangle escalè (90°, 60° i 30°)."
+    },
+    {
+      "id": "u2-13",
+      "bloc": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+      "dificultat": "mitjana",
+      "pregunta": "Quines són les mides d'un full DIN A4?",
+      "opcions": [
+        "297 × 420 mm",
+        "210 × 297 mm",
+        "148 × 210 mm",
+        "420 × 594 mm"
+      ],
+      "correcta": 1,
+      "explicacio": "En el projecte de vistes es reprodueix la plantilla en un DIN A4 vertical."
+    },
+    {
+      "id": "u2-14",
+      "bloc": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+      "dificultat": "facil",
+      "pregunta": "Què indica l'escala 1:2?",
+      "opcions": [
+        "Escala d'ampliació (el doble)",
+        "Escala natural (igual que la realitat)",
+        "Escala de reducció (la meitat)",
+        "Que no cal acotar el dibuix"
+      ],
+      "correcta": 2,
+      "explicacio": "Quan l'objecte és gran per al paper, s'aplica una escala de reducció com 1:2."
+    },
+    {
+      "id": "u2-15",
+      "bloc": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+      "dificultat": "mitjana",
+      "pregunta": "En el projecte de vistes, quina mida ocupa cada cara de 3 × 3 cubs si cada cub fa 2 × 2 cm?",
+      "opcions": [
+        "3 × 3 cm",
+        "6 × 6 cm",
+        "9 × 9 cm",
+        "12 × 12 cm"
+      ],
+      "correcta": 1,
+      "explicacio": "3 cubs × 2 cm = 6 cm per costat (alçat, planta i perfil esquerre)."
+    },
+    {
+      "id": "sd-16",
+      "bloc": "Societat i vida digital (13 anys)",
+      "dificultat": "facil",
+      "pregunta": "Per què un algorisme de xarxes socials et mostra sovint vídeos molt semblants?",
+      "opcions": [
+        "Perquè és l'únic contingut que existeix a internet",
+        "Perquè aprèn de les teves interaccions per retenir l'atenció",
+        "Perquè el teu mòbil esborra la resta de comptes",
+        "Perquè ho decideix el professor de Tecnologia"
+      ],
+      "correcta": 1,
+      "explicacio": "Els sistemes de recomanació prioritzen el temps de permanència i la reacció."
+    },
+    {
+      "id": "sd-17",
+      "bloc": "Societat i vida digital (13 anys)",
+      "dificultat": "facil",
+      "pregunta": "Quina és la millor pràctica davant d'un rumor o notícia viral sobre un famós o un esdeveniment?",
+      "opcions": [
+        "Compartir-lo ràpid per veure si és cert",
+        "Contrastar-lo en fonts fiables abans de difondre'l",
+        "Donar-li «m'agrada» perquè surti a més gent",
+        "Canviar el nom de l'autor i publicar-lo"
+      ],
+      "correcta": 1,
+      "explicacio": "Verificar l'origen redueix la desinformació i els malentesos a l'aula."
+    },
+    {
+      "id": "sd-18",
+      "bloc": "Societat i vida digital (13 anys)",
+      "dificultat": "mitjana",
+      "pregunta": "Quin impacte té el fast fashion (roba molt barata i d'ús ràpid) des del punt de vista tecnològic i ambiental?",
+      "opcions": [
+        "Cap, perquè la roba no consumeix recursos",
+        "Augment de residus tèxtils, aigua i emissions en la cadena de producció",
+        "Només afecta el preu final, mai el medi ambient",
+        "Fa que els teixits durin sempre més que la fibra natural"
+      ],
+      "correcta": 1,
+      "explicacio": "Connecta directament amb l'anàlisi d'impacte i residus de la Unitat 1."
+    },
+    {
+      "id": "sd-19",
+      "bloc": "Societat i vida digital (13 anys)",
+      "dificultat": "facil",
+      "pregunta": "Què pots fer per reduir l'impacte dels residus electrònics (e-waste) quan un mòbil o auriculars van malament?",
+      "opcions": [
+        "Llançar-los al contenidor groc o al rebuig normal",
+        "Guardar-los en un calaix per sempre sense reciclar",
+        "Reparar-los, reutilitzar-los o portar-los a un punt verd / deixalleria",
+        "Obrir la bateria amb eines metàl·liques a casa"
+      ],
+      "correcta": 2,
+      "explicacio": "La reparació i el reciclatge adequat recuperen materials i eviten tòxics."
+    },
+    {
+      "id": "sd-20",
+      "bloc": "Societat i vida digital (13 anys)",
+      "dificultat": "facil",
+      "pregunta": "Quin hàbit ajuda més a mantenir el descans si fas servir pantalles a la nit?",
+      "opcions": [
+        "Apujar la brillantor al màxim",
+        "Activar el mode nocturn i fixar una hora de desconnexió abans de dormir",
+        "Encadenar notificacions fins a quedar-te adormit",
+        "Posar l'alarma cada dos minuts"
+      ],
+      "correcta": 1,
+      "explicacio": "Reduir l'estimulació lumínica i cognitiva millora la qualitat del son."
+    }
+  ]
+}
