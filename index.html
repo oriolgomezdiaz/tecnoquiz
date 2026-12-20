@@ -20,7 +20,6 @@
       background: linear-gradient(135deg, #f0f4ff 0%, #e6eeff 50%, #f5f3ff 100%);
       min-height: 100vh;
     }
-    /* Colors d'alt contrast estil Kahoot */
     .kahoot-red { background-color: #e21b3c; border-bottom: 5px solid #a81029; }
     .kahoot-red:hover:not(:disabled) { background-color: #c91634; }
     .kahoot-blue { background-color: #1368ce; border-bottom: 5px solid #0d4b96; }
@@ -65,7 +64,7 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-extrabold leading-tight text-slate-900">TecnoQuiz · IES s'Arenal</h1>
-          <p class="text-xs text-slate-500 font-medium">Tecnologia i Digitalització · 2n ESO · Prof. Oriol Gómez</p>
+          <p class="text-xs text-slate-500 font-medium">Tecnologia i Digitalització · Prof. Oriol Gómez</p>
         </div>
       </button>
       <div class="flex items-center gap-2">
@@ -82,9 +81,7 @@
   <!-- Contenidor principal -->
   <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8">
 
-    <!-- =========================================================
-         VISTA 1: PANTALLA INICIAL
-         ========================================================= -->
+    <!-- VISTA 1: PANTALLA INICIAL -->
     <section id="view-home" class="animate-fade-in max-w-3xl mx-auto text-center py-6 sm:py-12">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold text-sm mb-6">
         ⚡ Concurs interactiu a l'aula
@@ -93,7 +90,7 @@
         TecnoQuiz · <span class="text-indigo-600">IES s'Arenal</span>
       </h2>
       <p class="text-lg sm:text-xl text-slate-600 font-medium mb-10">
-        Tecnologia i Digitalització · 2n ESO · Prof. Oriol Gómez
+        Tecnologia i Digitalització · Prof. Oriol Gómez
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl mx-auto mb-10">
@@ -128,9 +125,7 @@
       </div>
     </section>
 
-    <!-- =========================================================
-         VISTA 2: ACCÉS ALUMNE
-         ========================================================= -->
+    <!-- VISTA 2: ACCÉS ALUMNE -->
     <section id="view-student-join" class="hidden animate-fade-in max-w-lg mx-auto">
       <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8">
         <h2 class="text-2xl font-extrabold text-slate-900 mb-1">Uneix-te a la partida</h2>
@@ -161,11 +156,8 @@
       </div>
     </section>
 
-    <!-- =========================================================
-         VISTA 3: JOC ALUMNE (Lobby, Pregunta, Feedback, Final)
-         ========================================================= -->
+    <!-- VISTA 3: JOC ALUMNE -->
     <section id="view-student-game" class="hidden animate-fade-in max-w-3xl mx-auto">
-      <!-- Capçalera alumne -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-4 py-3 mb-5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <span id="stu-hud-avatar" class="text-2xl">🤖</span>
@@ -183,7 +175,6 @@
         </div>
       </div>
 
-      <!-- Subvista: Lobby Alumne -->
       <div id="stu-stage-lobby" class="bg-white rounded-3xl shadow-xl border border-slate-200 p-8 sm:p-12 text-center">
         <div class="text-6xl mb-4 animate-bounce" id="stu-lobby-avatar">🚀</div>
         <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">T'has unit!</h2>
@@ -196,14 +187,12 @@
         </div>
       </div>
 
-      <!-- Subvista: Pregunta Alumne -->
       <div id="stu-stage-question" class="hidden space-y-4">
         <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-7">
           <div class="flex items-center justify-between gap-2 mb-3">
             <span id="stu-q-block" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">Bloc</span>
             <span id="stu-q-counter" class="text-sm font-extrabold text-slate-500">Pregunta 1/20</span>
           </div>
-          <!-- Barra de temps -->
           <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mb-5">
             <div id="stu-timer-bar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 100%"></div>
           </div>
@@ -222,7 +211,6 @@
         </div>
       </div>
 
-      <!-- Subvista: Feedback Alumne -->
       <div id="stu-stage-feedback" class="hidden animate-pop-in rounded-3xl shadow-xl p-6 sm:p-10 text-center text-white">
         <div id="stu-fb-icon" class="text-6xl mb-3">🎉</div>
         <h2 id="stu-fb-title" class="text-3xl sm:text-4xl font-black mb-2">Correcte!</h2>
@@ -234,7 +222,6 @@
         </div>
       </div>
 
-      <!-- Subvista: Final Alumne -->
       <div id="stu-stage-final" class="hidden animate-fade-in bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-10 text-center">
         <div class="text-6xl mb-3">🏆</div>
         <h2 class="text-3xl font-black text-slate-900 mb-1">Partida finalitzada!</h2>
@@ -247,11 +234,8 @@
       </div>
     </section>
 
-    <!-- =========================================================
-         VISTA 4: TAULER PROFESSOR
-         ========================================================= -->
+    <!-- VISTA 4: TAULER PROFESSOR -->
     <section id="view-teacher" class="hidden animate-fade-in space-y-6">
-      <!-- Pestanyes Professor -->
       <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex gap-2">
           <button id="tab-btn-game" onclick="app.switchTeacherTab('game')" class="px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition">
@@ -268,8 +252,6 @@
 
       <!-- PESTANYA 1: CREAR / CONTROLAR PARTIDA -->
       <div id="teacher-tab-game" class="space-y-6">
-
-        <!-- Configuració inicial de partida -->
         <div id="teacher-setup-panel" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="lg:col-span-2 bg-white rounded-3xl shadow-md border border-slate-200 p-6">
             <h2 class="text-xl font-extrabold text-slate-900 mb-4">Configuració de la nova partida</h2>
@@ -300,7 +282,7 @@
               <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold mb-3">A punt per jugar</span>
               <h3 class="text-2xl font-black mb-2">Crea una nova sala</h3>
               <p class="text-indigo-100 text-sm mb-4">
-                Es generarà un codi de 6 xifres i un codi QR perquè els alumnes de 2n ESO s'hi uneixin des del mòbil o tauleta.
+                Es generarà un codi de 6 xifres i un codi QR perquè els alumnes s'hi uneixin des del mòbil o tauleta.
               </p>
               <div class="bg-white/15 rounded-2xl p-3 text-sm font-bold mb-4">
                 Preguntes seleccionades: <span id="cfg-selected-count" class="text-yellow-300 text-lg font-black">20</span>
@@ -358,17 +340,13 @@
             </div>
 
             <h2 id="live-q-text" class="text-2xl sm:text-3xl font-black text-slate-900 mb-6"></h2>
-
-            <!-- Opcions + Estadístiques de barres -->
             <div id="live-options-stats" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
 
-            <!-- Explicació quan es mostra -->
             <div id="live-explanation-box" class="hidden mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900">
               <div class="text-xs font-black uppercase tracking-wider text-emerald-700 mb-1">Explicació</div>
               <p id="live-explanation-text" class="font-semibold"></p>
             </div>
 
-            <!-- Barra de control inferior -->
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <div class="font-bold text-slate-600">
                 Respostes rebudes: <span id="live-answers-count" class="text-indigo-600 text-xl font-black">0</span> / <span id="live-total-players">0</span>
@@ -392,13 +370,9 @@
         <div id="teacher-podium-panel" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8 space-y-8">
           <div class="text-center">
             <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-1">🏆 Podi Final · TecnoQuiz</h2>
-            <p class="text-slate-500 font-medium">IES s'Arenal · Tecnologia i Digitalització (2n ESO)</p>
+            <p class="text-slate-500 font-medium">IES s'Arenal · Tecnologia i Digitalització</p>
           </div>
-
-          <!-- Podi animat 2n - 1r - 3r -->
           <div id="teacher-podium-visual" class="flex items-end justify-center gap-3 sm:gap-6 pt-8 pb-4 max-w-2xl mx-auto"></div>
-
-          <!-- Botons exportació -->
           <div class="flex flex-wrap justify-center gap-3">
             <button onclick="app.exportResultsCSV()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
               ⬇ Exportar Resultats (CSV)
@@ -410,8 +384,6 @@
               🔄 Nova Partida
             </button>
           </div>
-
-          <!-- Taula completa -->
           <div class="overflow-x-auto border border-slate-200 rounded-2xl">
             <table class="w-full text-left border-collapse text-sm">
               <thead class="bg-slate-50 text-slate-600 uppercase text-xs font-extrabold">
@@ -426,11 +398,41 @@
             </table>
           </div>
         </div>
-
       </div>
 
       <!-- PESTANYA 2: BANC DE PREGUNTES -->
       <div id="teacher-tab-bank" class="hidden space-y-5">
+
+        <!-- NOU: CARREGADOR DE PAQUETS DES DE data/manifest.json -->
+        <div class="bg-indigo-50/80 border border-indigo-200 rounded-3xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Curs del repositori</label>
+              <select id="repo-filter-course" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
+                <option value="ALL">Tots els cursos</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-2">
+              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Paquet de preguntes (data/manifest.json)</label>
+              <select id="repo-package-select" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
+                <option value="">Carregant manifest...</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="repo-load-mode" class="px-3 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
+              <option value="replace">Substituir banc</option>
+              <option value="append">Afegir al banc</option>
+            </select>
+            <button onclick="app.applyRepoPackage()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow">
+              ⬇ Carregar paquet
+            </button>
+            <button onclick="app.loadManifestPackages()" title="Recarregar manifest.json" class="px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm">
+              🔄
+            </button>
+          </div>
+        </div>
+
         <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-3">
             <select id="bank-filter-block" onchange="app.renderQuestionBank()" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white outline-none">
@@ -466,9 +468,6 @@
 
   </main>
 
-  <!-- =========================================================
-       MODALS (PIN, Editor Pregunta, Missatges)
-       ========================================================= -->
   <!-- Modal PIN Professor -->
   <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-pop-in">
@@ -559,9 +558,6 @@
       collection, onSnapshot, getDocs
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // =========================================================
-    // 0. CONFIGURACIÓ FIREBASE DEL TEU PROJECTE
-    // =========================================================
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDUp3bQL9Ou5epWij6rQ79TKiKiA_vuVes",
       authDomain: "tecnoquiz-40e15.firebaseapp.com",
@@ -572,11 +568,7 @@
       measurementId: "G-6SX6FJP0PJ"
     };
 
-    // =========================================================
-    // 1. LES 20 PREGUNTES EXACTES PRECARREGADES
-    // =========================================================
     const DEFAULT_QUESTIONS = [
-      // BLOC 1
       {
         id: "q1",
         block: "Unitat 1 · Necessitats humanes i procés tecnològic",
@@ -647,7 +639,6 @@
         correct: 0,
         explanation: "Entre els objectius de la unitat hi ha tècniques com la pluja d'idees i els diagrames de flux."
       },
-      // BLOC 2
       {
         id: "q6",
         block: "Unitat 1 · Enginyeria inversa",
@@ -704,7 +695,6 @@
         correct: 1,
         explanation: "Verificar i avaluar comprova el rendiment real de l'objecte."
       },
-      // BLOC 3
       {
         id: "q10",
         block: "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
@@ -769,7 +759,6 @@
         correct: 1,
         explanation: "3 cubs × 2 cm = 6 cm per costat (alçat, planta i perfil esquerre)."
       },
-      // BLOC 4
       {
         id: "q16",
         block: "Societat i vida digital (13 anys)",
@@ -850,9 +839,6 @@
       { cls: "kahoot-green", shape: "■", label: "D", bg: "bg-[#26890c]" }
     ];
 
-    // =========================================================
-    // 2. INICIALITZACIÓ DE FIREBASE (amb ID local si cal)
-    // =========================================================
     let db = null;
     let auth = null;
     let currentUser = null;
@@ -895,14 +881,11 @@
       }
     }
 
-    // =========================================================
-    // 3. LÒGICA PRINCIPAL DE L'APLICACIÓ
-    // =========================================================
     const app = {
       teacherPin: "1234",
       questions: structuredClone(DEFAULT_QUESTIONS),
+      manifestPackages: [],
       selectedAvatar: AVATARS[0],
-      // Estat partida actual
       roomCode: null,
       roomData: null,
       players: [],
@@ -910,7 +893,6 @@
       unsubRoom: null,
       unsubPlayers: null,
       timerInterval: null,
-      // Estat alumne
       student: null,
       studentAnsweredQIndex: -1,
       studentLastChoice: -1,
@@ -923,6 +905,7 @@
         this.renderBlockCheckboxes();
         this.populateBankFilters();
         this.renderQuestionBank();
+        this.loadManifestPackages();
         const params = new URLSearchParams(window.location.search);
         const sala = params.get('sala');
         if (sala && /^\d{6}$/.test(sala)) {
@@ -932,7 +915,83 @@
         initFirebase();
       },
 
-      // --- Helpers UI ---
+      // --- Normalitzador de preguntes (català/anglès i paquet/array) ---
+      normalizeQuestionList(parsed, fallbackBlock = "General") {
+        const rawList = Array.isArray(parsed)
+          ? parsed
+          : (Array.isArray(parsed?.preguntes) ? parsed.preguntes : []);
+        const defaultBlock = parsed?.tema || fallbackBlock;
+        return rawList.map((q, idx) => ({
+          id: q.id || `q_${Date.now()}_${idx}`,
+          block: q.block || q.bloc || defaultBlock,
+          difficulty: q.difficulty || q.dificultat || "Mitjana",
+          text: q.text || q.pregunta || "",
+          options: Array.isArray(q.options) ? q.options : (Array.isArray(q.opcions) ? q.opcions : ["", "", "", ""]),
+          correct: Number.isInteger(q.correct) ? q.correct : (Number.isInteger(q.correcta) ? q.correcta : 0),
+          explanation: q.explanation || q.explicacio || ""
+        })).filter(q => q.text.trim() !== "");
+      },
+
+      // --- Carregador de data/manifest.json ---
+      async loadManifestPackages() {
+        const pkgSelect = document.getElementById('repo-package-select');
+        const courseSelect = document.getElementById('repo-filter-course');
+        try {
+          const res = await fetch(`data/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          this.manifestPackages = Array.isArray(data.paquets) ? data.paquets : [];
+          const courses = [...new Set(this.manifestPackages.map(p => p.curs).filter(Boolean))];
+          courseSelect.innerHTML = `<option value="ALL">Tots els cursos</option>` +
+            courses.map(c => `<option value="${c}">${c}</option>`).join('');
+          this.renderRepoPackageSelect();
+        } catch (err) {
+          console.warn("No s'ha pogut carregar data/manifest.json:", err.message);
+          pkgSelect.innerHTML = `<option value="">No s'ha trobat data/manifest.json</option>`;
+        }
+      },
+
+      renderRepoPackageSelect() {
+        const course = document.getElementById('repo-filter-course').value;
+        const pkgSelect = document.getElementById('repo-package-select');
+        const filtered = this.manifestPackages.filter(p => course === 'ALL' || p.curs === course);
+        if (filtered.length === 0) {
+          pkgSelect.innerHTML = `<option value="">Cap paquet disponible</option>`;
+          return;
+        }
+        pkgSelect.innerHTML = filtered.map(p =>
+          `<option value="${p.fitxer}">${p.curs} · ${p.tema} (${p.autor || 'TecnoQuiz'})</option>`
+        ).join('');
+      },
+
+      async applyRepoPackage() {
+        const filePath = document.getElementById('repo-package-select').value;
+        const mode = document.getElementById('repo-load-mode').value;
+        if (!filePath) return this.toast("Selecciona un paquet del manifest.");
+        try {
+          const res = await fetch(`${filePath}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const parsed = await res.json();
+          const normalized = this.normalizeQuestionList(parsed);
+          if (normalized.length === 0) {
+            return this.toast("El paquet no conté preguntes vàlides.");
+          }
+          if (mode === 'append') {
+            this.questions = [...this.questions, ...normalized];
+          } else {
+            this.questions = normalized;
+          }
+          this.renderBlockCheckboxes();
+          this.populateBankFilters();
+          this.renderQuestionBank();
+          await this.saveTeacherConfigAndBank();
+          this.toast(`Carregades ${normalized.length} preguntes!`);
+        } catch (err) {
+          console.warn("Error carregant paquet:", err);
+          this.toast(`Error carregant ${filePath} (${err.message})`);
+        }
+      },
+
       showView(id) {
         ['view-home', 'view-student-join', 'view-student-game', 'view-teacher'].forEach(v => {
           document.getElementById(v).classList.toggle('hidden', v !== id);
@@ -948,13 +1007,8 @@
         this._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
       },
 
-      openModal(id) {
-        document.getElementById(id).classList.remove('hidden');
-      },
-
-      closeModal(id) {
-        document.getElementById(id).classList.add('hidden');
-      },
+      openModal(id) { document.getElementById(id).classList.remove('hidden'); },
+      closeModal(id) { document.getElementById(id).classList.add('hidden'); },
 
       goHome() {
         this.cleanupListeners();
@@ -967,16 +1021,9 @@
         clearInterval(this.timerInterval);
       },
 
-      // --- Firestore paths ---
-      roomDoc(code) {
-        return doc(db, 'sales', code);
-      },
-      playersCol(code) {
-        return collection(db, 'sales', code, 'jugadors');
-      },
-      configDoc() {
-        return doc(db, 'config', 'main');
-      },
+      roomDoc(code) { return doc(db, 'sales', code); },
+      playersCol(code) { return collection(db, 'sales', code, 'jugadors'); },
+      configDoc() { return doc(db, 'config', 'main'); },
 
       async loadTeacherConfigAndBank() {
         if (!useCloud) return;
@@ -986,7 +1033,7 @@
             const data = snap.data();
             if (data.pin) this.teacherPin = String(data.pin);
             if (Array.isArray(data.questions) && data.questions.length > 0) {
-              this.questions = data.questions;
+              this.questions = this.normalizeQuestionList(data.questions);
               this.renderBlockCheckboxes();
               this.populateBankFilters();
               this.renderQuestionBank();
@@ -1010,7 +1057,6 @@
         }
       },
 
-      // --- Avatar Picker ---
       renderAvatarPicker() {
         const container = document.getElementById('avatar-picker');
         container.innerHTML = AVATARS.map(av => `
@@ -1038,9 +1084,6 @@
         });
       },
 
-      // =========================================================
-      // ACCÉS PROFESSOR I PIN
-      // =========================================================
       openTeacherPinModal() {
         document.getElementById('input-teacher-pin').value = '';
         this.openModal('modal-pin');
@@ -1107,9 +1150,6 @@
         document.getElementById('cfg-selected-count').textContent = count;
       },
 
-      // =========================================================
-      // GESTIÓ DE PARTIDA (PROFESSOR)
-      // =========================================================
       showTeacherPanel(panelId) {
         ['teacher-setup-panel', 'teacher-lobby-panel', 'teacher-live-panel', 'teacher-podium-panel'].forEach(p => {
           document.getElementById(p).classList.toggle('hidden', p !== panelId);
@@ -1162,9 +1202,7 @@
       subscribeRoomAsTeacher(code) {
         this.cleanupListeners();
         this.unsubRoom = onSnapshot(this.roomDoc(code), (snap) => {
-          if (snap.exists()) {
-            this.roomData = snap.data();
-          }
+          if (snap.exists()) this.roomData = snap.data();
         }, (err) => console.warn(err));
 
         this.unsubPlayers = onSnapshot(this.playersCol(code), (snap) => {
@@ -1219,7 +1257,6 @@
         document.getElementById('live-q-text').textContent = q.text;
         document.getElementById('live-explanation-box').classList.add('hidden');
         document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
-
         this.updateLiveStats();
         this.startTeacherTimer();
       },
@@ -1271,15 +1308,12 @@
         let remaining = this.roomData.timePerQ;
         const badge = document.getElementById('live-timer-badge');
         badge.textContent = remaining;
-
         this.timerInterval = setInterval(() => {
           if (this.roomData.paused || this.roomData.status !== 'playing') return;
           const elapsed = Math.floor((Date.now() - this.roomData.questionStartAt) / 1000);
           remaining = Math.max(0, this.roomData.timePerQ - elapsed);
           badge.textContent = remaining;
-          if (remaining === 0) {
-            this.revealResults();
-          }
+          if (remaining === 0) this.revealResults();
         }, 250);
       },
 
@@ -1287,9 +1321,7 @@
         if (!this.roomData) return;
         this.roomData.paused = !this.roomData.paused;
         document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
-        if (useCloud) {
-          await updateDoc(this.roomDoc(this.roomCode), { paused: this.roomData.paused });
-        }
+        if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { paused: this.roomData.paused });
       },
 
       async revealResults() {
@@ -1299,9 +1331,7 @@
         document.getElementById('live-explanation-text').textContent = q.explanation;
         document.getElementById('live-explanation-box').classList.remove('hidden');
         this.updateLiveStats();
-        if (useCloud) {
-          await updateDoc(this.roomDoc(this.roomCode), { status: 'reveal' });
-        }
+        if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { status: 'reveal' });
       },
 
       async nextQuestion() {
@@ -1329,14 +1359,10 @@
       async finishGame() {
         clearInterval(this.timerInterval);
         this.roomData.status = 'finished';
-        if (useCloud) {
-          await updateDoc(this.roomDoc(this.roomCode), { status: 'finished' });
-        }
+        if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { status: 'finished' });
         this.showTeacherPanel('teacher-podium-panel');
         this.renderTeacherPodium();
-        if (typeof confetti === 'function') {
-          confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
-        }
+        if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
       },
 
       renderTeacherPodium() {
@@ -1372,9 +1398,7 @@
         }
         try {
           const playersSnap = await getDocs(this.playersCol(this.roomCode));
-          for (const d of playersSnap.docs) {
-            await deleteDoc(d.ref);
-          }
+          for (const d of playersSnap.docs) await deleteDoc(d.ref);
           await deleteDoc(this.roomDoc(this.roomCode));
           this.roomCode = null;
           this.cancelGame();
@@ -1384,39 +1408,21 @@
         }
       },
 
-      // =========================================================
-      // MODE ALUMNE
-      // =========================================================
-      openStudentJoin() {
-        this.showView('view-student-join');
-      },
+      openStudentJoin() { this.showView('view-student-join'); },
 
       async handleStudentJoin() {
         const code = document.getElementById('join-room-code').value.trim();
         const name = document.getElementById('join-student-name').value.trim();
         if (!/^\d{6}$/.test(code)) return this.toast("El codi ha de tenir 6 xifres!");
         if (!name) return this.toast("Escriu el teu nom!");
-
-        if (!useCloud) {
-          return this.toast("Cal connexió al núvol (Firebase) per unir-se a una sala en temps real.");
-        }
+        if (!useCloud) return this.toast("Cal connexió al núvol (Firebase) per unir-se a una sala en temps real.");
 
         const roomSnap = await getDoc(this.roomDoc(code));
-        if (!roomSnap.exists()) {
-          return this.toast("No existeix cap sala amb aquest codi!");
-        }
+        if (!roomSnap.exists()) return this.toast("No existeix cap sala amb aquest codi!");
 
         const studentId = currentUser?.uid || getOrCreateLocalUid();
         this.roomCode = code;
-        this.student = {
-          id: studentId,
-          name,
-          avatar: this.selectedAvatar,
-          score: 0,
-          streak: 0,
-          correctCount: 0,
-          answers: {}
-        };
+        this.student = { id: studentId, name, avatar: this.selectedAvatar, score: 0, streak: 0, correctCount: 0, answers: {} };
         await setDoc(doc(this.playersCol(code), studentId), this.student);
 
         document.getElementById('stu-hud-avatar').textContent = this.student.avatar;
@@ -1426,7 +1432,6 @@
         document.getElementById('stu-lobby-code').textContent = code;
         this.showView('view-student-game');
         this.showStudentStage('stu-stage-lobby');
-
         this.subscribeRoomAsStudent(code);
       },
 
@@ -1442,15 +1447,10 @@
           if (!snap.exists()) return;
           const data = snap.data();
           this.roomData = data;
-          if (data.status === 'lobby') {
-            this.showStudentStage('stu-stage-lobby');
-          } else if (data.status === 'playing') {
-            this.renderStudentQuestion();
-          } else if (data.status === 'reveal') {
-            this.renderStudentFeedback();
-          } else if (data.status === 'finished') {
-            this.renderStudentFinal();
-          }
+          if (data.status === 'lobby') this.showStudentStage('stu-stage-lobby');
+          else if (data.status === 'playing') this.renderStudentQuestion();
+          else if (data.status === 'reveal') this.renderStudentFeedback();
+          else if (data.status === 'finished') this.renderStudentFinal();
         }, (err) => console.warn(err));
 
         this.unsubPlayers = onSnapshot(this.playersCol(code), (snap) => {
@@ -1484,7 +1484,6 @@
             </button>
           `;
         }).join('');
-
         this.startStudentTimer();
       },
 
@@ -1511,7 +1510,6 @@
         const q = this.roomData.questions[qIdx];
         const elapsed = Math.min(this.roomData.timePerQ, (Date.now() - this.roomData.questionStartAt) / 1000);
         const timeRatio = Math.max(0, 1 - elapsed / this.roomData.timePerQ);
-
         const isCorrect = choice === q.correct;
         let pts = 0;
         if (isCorrect) {
@@ -1541,9 +1539,7 @@
         document.querySelectorAll('#stu-options-grid button').forEach(b => b.disabled = true);
         document.getElementById('stu-waiting-reveal').classList.remove('hidden');
 
-        if (useCloud) {
-          await setDoc(doc(this.playersCol(this.roomCode), this.student.id), this.student);
-        }
+        if (useCloud) await setDoc(doc(this.playersCol(this.roomCode), this.student.id), this.student);
       },
 
       renderStudentFeedback() {
@@ -1562,7 +1558,6 @@
         const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
         const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
         document.getElementById('stu-fb-rank').textContent = rank > 0 ? `Posició actual: ${rank}n de ${sorted.length}` : '';
-
         this.showStudentStage('stu-stage-feedback');
       },
 
@@ -1578,14 +1573,9 @@
           </div>
         `).join('');
         this.showStudentStage('stu-stage-final');
-        if (rank <= 3 && typeof confetti === 'function') {
-          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-        }
+        if (rank <= 3 && typeof confetti === 'function') confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
       },
 
-      // =========================================================
-      // BANC DE PREGUNTES (EDITOR, FILTRE, IMPORT/EXPORT)
-      // =========================================================
       populateBankFilters() {
         const blocks = this.getUniqueBlocks();
         const select = document.getElementById('bank-filter-block');
@@ -1603,7 +1593,6 @@
           (fBlock === 'ALL' || q.block === fBlock) &&
           (fDiff === 'ALL' || (q.difficulty || 'Mitjana') === fDiff)
         );
-
         const list = document.getElementById('bank-list');
         list.innerHTML = filtered.map((q, i) => `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1683,7 +1672,6 @@
         this.toast("Pregunta eliminada.");
       },
 
-      // --- Exportacions ---
       downloadFile(filename, content, type) {
         const blob = new Blob([content], { type });
         const a = document.createElement('a');
@@ -1728,17 +1716,20 @@
         try {
           if (file.name.endsWith('.json')) {
             const parsed = JSON.parse(text);
-            if (Array.isArray(parsed)) {
-              this.questions = parsed;
+            const normalized = this.normalizeQuestionList(parsed);
+            if (normalized.length > 0) {
+              this.questions = normalized;
+              this.renderBlockCheckboxes();
+              this.populateBankFilters();
+              this.renderQuestionBank();
+              await this.saveTeacherConfigAndBank();
+              this.toast(`Importades ${normalized.length} preguntes!`);
+            } else {
+              this.toast("No s'han trobat preguntes vàlides al JSON.");
             }
           } else {
-            this.toast("Importació JSON completada (usa JSON per a màxima compatibilitat).");
+            this.toast("Usa un fitxer .json per a màxima compatibilitat.");
           }
-          this.renderBlockCheckboxes();
-          this.populateBankFilters();
-          this.renderQuestionBank();
-          await this.saveTeacherConfigAndBank();
-          this.toast("Banc de preguntes importat!");
         } catch (err) {
           this.toast("Error llegint el fitxer.");
         }
