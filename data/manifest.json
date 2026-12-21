@@ -1,13 +1,13 @@
 {
   "versio": 1,
-  "actualitzat": "2026-12-20",
+  "actualitzat": "2026-12-21",
   "paquets": [
     {
       "id": "2n-eso-tecno-base",
       "curs": "2n ESO",
       "materia": "Tecnologia i Digitalització",
       "tema": "U1, U2 i Societat digital",
-      "autor": "Oriol Gómez",
+      "professor": "Oriol Gómez",
       "fitxer": "data/cursos/2n-eso/u1-u2-societat-digital.json"
     },
     {
@@ -15,7 +15,7 @@
       "curs": "3r ESO",
       "materia": "Tecnologia i Digitalització",
       "tema": "L'electricitat",
-      "autor": "Oriol Gómez",
+      "professor": "Oriol Gómez",
       "fitxer": "data/cursos/3r-eso/electricitat-3r-eso.json"
     }
   ]
