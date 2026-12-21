@@ -445,7 +445,7 @@
                   </select>
                 </div>
                 <div class="md:col-span-2">
-                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet disponible (data/manifest.json)</label>
+                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet disponible (manifest + núvol)</label>
                   <select id="step1-package-select" onchange="app.renderStep1PackagePreview()" class="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
                     <option value="">Carregant manifest...</option>
                   </select>
@@ -454,7 +454,7 @@
                   <button onclick="app.loadSelectedPackageFromStep1()" class="flex-1 py-2.5 px-4 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-sm transition">
                     Carregar banc
                   </button>
-                  <button onclick="app.loadManifestPackages()" title="Recarregar manifest" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700">
+                  <button onclick="app.loadManifestPackages(); app.loadCloudBanks();" title="Recarregar manifest i bancs del núvol" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700">
                     🔄
                   </button>
                 </div>
@@ -469,6 +469,10 @@
                 <div class="flex flex-wrap gap-2">
                   <button type="button" onclick="app.downloadCSVTemplate()" class="px-3 py-1.5 rounded-lg bg-[#00f0ff]/15 hover:bg-[#00f0ff]/25 text-[#00f0ff] border border-[#00f0ff]/30 font-bold">
                     📄 Plantilla CSV
+                  </button>
+                  <button type="button" onclick="app.openModal('modal-csv-help')" title="Instruccions de format CSV"
+                    class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00f0ff] border border-[#00f0ff]/30 font-bold">
+                    ?
                   </button>
                   <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">
                     ⬆ Importar JSON/CSV
@@ -678,7 +682,7 @@
               </select>
             </div>
             <div class="sm:col-span-2">
-              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet (data/manifest.json)</label>
+              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet (manifest + núvol)</label>
               <select id="repo-package-select" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
                 <option value="">Carregant manifest...</option>
               </select>
@@ -692,7 +696,7 @@
             <button onclick="app.applyRepoPackage()" class="px-4 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
               ⬇ Carregar
             </button>
-            <button onclick="app.loadManifestPackages()" title="Recarregar manifest.json" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm">
+            <button onclick="app.loadManifestPackages(); app.loadCloudBanks();" title="Recarregar manifest.json i bancs del núvol" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm">
               🔄
             </button>
           </div>
@@ -806,6 +810,81 @@
     </div>
   </div>
 
+  <!-- Modal Ajuda Format CSV -->
+  <div id="modal-csv-help" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-6 animate-pop-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-game font-bold text-xl text-white">📄 Format del fitxer CSV</h3>
+        <button onclick="app.closeModal('modal-csv-help')" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+      </div>
+      <div class="text-sm text-slate-300 space-y-3">
+        <p>El fitxer ha d'estar desat en format <strong>CSV (UTF-8)</strong> i accepta separador per punt i coma (<code class="text-[#00f0ff]">;</code>) o coma (<code class="text-[#00f0ff]">,</code>).</p>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 font-mono-num text-xs space-y-1">
+          <div class="text-[#00f0ff] font-bold">Columnes obligatòries:</div>
+          <div>pregunta, optA, optB, optC, optD, correcta (A, B, C o D)</div>
+          <div class="text-slate-400 font-bold pt-2">Columnes opcionals:</div>
+          <div>curs, materia, tema, professor, dificultat, explicacio</div>
+        </div>
+        <p class="text-xs text-slate-400">Si descarregues la plantilla CSV, ja tindrà totes les capçaleres i una fila d'exemple llesta per editar amb Excel, LibreOffice o Google Sheets.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="app.downloadCSVTemplate()" class="px-4 py-2 rounded-lg bg-[#00f0ff]/15 hover:bg-[#00f0ff]/25 text-[#00f0ff] border border-[#00f0ff]/30 font-bold text-xs">⬇ Descarregar plantilla</button>
+        <button onclick="app.closeModal('modal-csv-help')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Entès</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Vista Prèvia i Validació d'Importació (CSV / JSON) -->
+  <div id="modal-import-preview" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 my-8 animate-pop-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-game font-bold text-xl text-white">🔍 Vista prèvia d'importació</h3>
+        <button onclick="app.closeModal('modal-import-preview')" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+      </div>
+
+      <!-- Metadades del banc per desar a Firestore -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Curs</label>
+          <input type="text" id="imp-meta-curs" placeholder="Ex: 2n ESO" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Matèria</label>
+          <input type="text" id="imp-meta-materia" placeholder="Ex: Tecnologia i Digitalització" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Tema / Nom del banc</label>
+          <input type="text" id="imp-meta-tema" placeholder="Ex: Estructures i forces" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Professor / Autor</label>
+          <input type="text" id="imp-meta-prof" placeholder="Ex: Oriol Gómez" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+      </div>
+
+      <!-- Resum de validació -->
+      <div id="imp-summary-bar" class="flex flex-wrap items-center gap-2 text-xs font-mono-num font-bold"></div>
+
+      <!-- Llista d'errors (si n'hi ha) -->
+      <div id="imp-errors-box" class="hidden max-h-36 overflow-y-auto bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 text-xs text-rose-200 space-y-1 font-mono-num"></div>
+
+      <!-- Mostra de les primeres preguntes vàlides -->
+      <div id="imp-sample-box" class="max-h-44 overflow-y-auto space-y-2"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer">
+          <input type="checkbox" id="imp-save-cloud" checked class="accent-[#00f0ff] w-4 h-4 rounded" />
+          Desar també a la biblioteca compartida (Firestore)
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="app.closeModal('modal-import-preview')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">Cancel·lar</button>
+          <button id="btn-imp-append" onclick="app.confirmImport('append')" class="px-4 py-2 rounded-lg bg-[#ffb703] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">+ Afegir al banc</button>
+          <button id="btn-imp-replace" onclick="app.confirmImport('replace')" class="px-5 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">✅ Carregar i substituir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast de notificació -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 border border-[#00f0ff]/40 text-white font-game font-bold text-sm shadow-2xl"></div>
 
@@ -890,6 +969,8 @@
       activeBankMeta: null,
       bankPickerExpanded: true,
       manifestPackages: [],
+      cloudBanks: [],
+      pendingImport: null,
       selectedAvatar: AVATARS[0],
       selectedVehicle: VEHICLES[0].icon,
       prevRanks: {},
@@ -1047,41 +1128,92 @@
         this.syncBankUX();
       },
 
+      // --- Bancs compartits a Firestore (bancs/{bankId}) ---
+      banksCol() { return collection(db, 'bancs'); },
+
+      getAllAvailablePackages() {
+        return [...this.manifestPackages, ...this.cloudBanks];
+      },
+
+      async loadCloudBanks() {
+        if (!useCloud) return;
+        try {
+          const snap = await getDocs(this.banksCol());
+          this.cloudBanks = [];
+          snap.forEach(d => {
+            const data = d.data();
+            if (Array.isArray(data.preguntes) && data.preguntes.length > 0) {
+              this.cloudBanks.push({
+                id: d.id,
+                curs: data.curs || 'General',
+                materia: data.materia || 'Tecnologia i Digitalització',
+                tema: data.tema || 'Banc CSV',
+                professor: data.professor || 'Docent',
+                numPreguntes: data.preguntes.length,
+                origen: 'cloud',
+                resum: `Desat al núvol (${data.origen || 'CSV'})`,
+                fitxer: `cloud:${d.id}`,
+                preguntes: data.preguntes
+              });
+            }
+          });
+          this.refreshManifestFiltersUI();
+        } catch (e) {
+          console.warn("No s'han pogut carregar els bancs de Firestore:", e.message);
+        }
+      },
+
+      refreshManifestFiltersUI() {
+        const all = this.getAllAvailablePackages();
+        const courseSelects = [document.getElementById('step1-filter-course'), document.getElementById('repo-filter-course')];
+        const subjectSelects = [document.getElementById('step1-filter-subject'), document.getElementById('repo-filter-subject')];
+        const teacherSelects = [document.getElementById('step1-filter-teacher'), document.getElementById('repo-filter-teacher')];
+
+        const courses = [...new Set(all.map(p => p.curs).filter(Boolean))];
+        const subjects = [...new Set(all.map(p => p.materia).filter(Boolean))];
+        const teachers = [...new Set(all.map(p => p.professor).filter(Boolean))];
+
+        courseSelects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="ALL">Tots els cursos</option>` + courses.map(c => `<option value="${c}">${c}</option>`).join('');
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        });
+        subjectSelects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="ALL">Totes les matèries</option>` + subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        });
+        teacherSelects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="ALL">Tots els professors</option>` + teachers.map(t => `<option value="${t}">${t}</option>`).join('');
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        });
+
+        this.renderStep1PackageSelect();
+        this.renderRepoPackageSelect();
+      },
+
       // --- Manifest ---
       async loadManifestPackages() {
         const pkgSelects = [document.getElementById('step1-package-select'), document.getElementById('repo-package-select')];
-        const courseSelects = [document.getElementById('step1-filter-course'), document.getElementById('repo-filter-course')];
         try {
           const res = await fetch(`data/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           this.manifestPackages = Array.isArray(data.paquets) ? data.paquets : [];
-          const courses = [...new Set(this.manifestPackages.map(p => p.curs).filter(Boolean))];
-          const subjects = [...new Set(this.manifestPackages.map(p => p.materia).filter(Boolean))];
-          const teachers = [...new Set(this.manifestPackages.map(p => p.professor).filter(Boolean))];
-          courseSelects.forEach(sel => {
-            sel.innerHTML = `<option value="ALL">Tots els cursos</option>` +
-              courses.map(c => `<option value="${c}">${c}</option>`).join('');
-          });
-          const subjectSelects = [document.getElementById('step1-filter-subject'), document.getElementById('repo-filter-subject')];
-          subjectSelects.forEach(sel => {
-            if (!sel) return;
-            sel.innerHTML = `<option value="ALL">Totes les matèries</option>` +
-              subjects.map(s => `<option value="${s}">${s}</option>`).join('');
-          });
-          const teacherSelects = [document.getElementById('step1-filter-teacher'), document.getElementById('repo-filter-teacher')];
-          teacherSelects.forEach(sel => {
-            if (!sel) return;
-            sel.innerHTML = `<option value="ALL">Tots els professors</option>` +
-              teachers.map(t => `<option value="${t}">${t}</option>`).join('');
-          });
-          this.renderStep1PackageSelect();
-          this.renderRepoPackageSelect();
+          this.refreshManifestFiltersUI();
         } catch (err) {
           console.warn("No s'ha pogut carregar data/manifest.json:", err.message);
-          pkgSelects.forEach(sel => {
-            sel.innerHTML = `<option value="">No s'ha trobat data/manifest.json</option>`;
-          });
+          if (this.cloudBanks.length > 0) {
+            this.refreshManifestFiltersUI();
+          } else {
+            pkgSelects.forEach(sel => {
+              sel.innerHTML = `<option value="">No s'ha trobat data/manifest.json</option>`;
+            });
+          }
         }
       },
 
@@ -1090,7 +1222,7 @@
         const subject = document.getElementById('step1-filter-subject')?.value || 'ALL';
         const teacher = document.getElementById('step1-filter-teacher')?.value || 'ALL';
         const sel = document.getElementById('step1-package-select');
-        const filtered = this.manifestPackages.filter(p =>
+        const filtered = this.getAllAvailablePackages().filter(p =>
           (course === 'ALL' || p.curs === course) &&
           (subject === 'ALL' || p.materia === subject) &&
           (teacher === 'ALL' || p.professor === teacher)
@@ -1100,14 +1232,16 @@
           this.renderStep1PackagePreview();
           return;
         }
-        sel.innerHTML = filtered.map(p => `<option value="${p.fitxer}">${p.curs} · ${p.tema}</option>`).join('');
+        sel.innerHTML = filtered.map(p =>
+          `<option value="${p.fitxer}">${p.origen === 'cloud' ? '☁ ' : ''}${p.curs} · ${p.tema}</option>`
+        ).join('');
         this.renderStep1PackagePreview();
       },
 
       renderStep1PackagePreview() {
         const filePath = document.getElementById('step1-package-select').value;
         const box = document.getElementById('step1-package-preview');
-        const pkg = this.manifestPackages.find(p => p.fitxer === filePath);
+        const pkg = this.getAllAvailablePackages().find(p => p.fitxer === filePath);
         if (!pkg) {
           box.textContent = "Selecciona un paquet o importa un fitxer JSON/CSV per començar.";
           return;
@@ -1120,7 +1254,7 @@
       async loadSelectedPackageFromStep1() {
         const filePath = document.getElementById('step1-package-select').value;
         if (!filePath) return this.toast("Selecciona un paquet del manifest.");
-        const pkg = this.manifestPackages.find(p => p.fitxer === filePath);
+        const pkg = this.getAllAvailablePackages().find(p => p.fitxer === filePath);
         if (this.questions.length > 0 && !confirm(`Vols substituir el banc actual per "${pkg?.curs || ''} · ${pkg?.tema || filePath}"?`)) {
           return;
         }
@@ -1134,7 +1268,7 @@
         const subject = document.getElementById('repo-filter-subject')?.value || 'ALL';
         const teacher = document.getElementById('repo-filter-teacher')?.value || 'ALL';
         const pkgSelect = document.getElementById('repo-package-select');
-        const filtered = this.manifestPackages.filter(p =>
+        const filtered = this.getAllAvailablePackages().filter(p =>
           (course === 'ALL' || p.curs === course) &&
           (subject === 'ALL' || p.materia === subject) &&
           (teacher === 'ALL' || p.professor === teacher)
@@ -1144,7 +1278,7 @@
           return;
         }
         pkgSelect.innerHTML = filtered.map(p =>
-          `<option value="${p.fitxer}">${p.curs} · ${p.tema} (${p.professor || 'TecnoQuiz'})</option>`
+          `<option value="${p.fitxer}">${p.origen === 'cloud' ? '☁ ' : ''}${p.curs} · ${p.tema} (${p.professor || 'TecnoQuiz'})</option>`
         ).join('');
       },
 
@@ -1152,7 +1286,7 @@
         const filePath = document.getElementById('repo-package-select').value;
         const mode = document.getElementById('repo-load-mode').value;
         if (!filePath) return this.toast("Selecciona un paquet del manifest.");
-        const pkg = this.manifestPackages.find(p => p.fitxer === filePath);
+        const pkg = this.getAllAvailablePackages().find(p => p.fitxer === filePath);
         if (mode === 'append' && this.questions.length > 0 && !confirm("Vols barrejar aquest paquet amb el banc actual?")) {
           return;
         }
@@ -1162,6 +1296,25 @@
       },
 
       async loadPackageByPath(filePath, mode = 'replace', pkgMeta = null) {
+        if (filePath.startsWith('cloud:')) {
+          const cloudPkg = this.cloudBanks.find(p => p.fitxer === filePath);
+          if (!cloudPkg) return this.toast("Banc del núvol no trobat.");
+          const normalized = this.normalizeQuestionList(cloudPkg.preguntes, cloudPkg);
+          if (normalized.length === 0) return this.toast("El banc del núvol no conté preguntes vàlides.");
+          if (mode === 'append') {
+            this.questions = [...this.questions, ...normalized];
+          } else {
+            this.questions = normalized;
+            this.activeBankMeta = {
+              id: cloudPkg.id, curs: cloudPkg.curs, materia: cloudPkg.materia,
+              tema: cloudPkg.tema, professor: cloudPkg.professor, origen: 'Firestore (CSV)'
+            };
+          }
+          this.syncBankUX();
+          await this.saveTeacherConfigAndBank();
+          return this.toast(`Carregades ${normalized.length} preguntes des del núvol!`);
+        }
+
         try {
           const res = await fetch(`${filePath}?t=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1262,6 +1415,7 @@
         } catch (e) {
           console.info("Sense banc previ a Firestore; esperant selecció del professor:", e.message);
         }
+        await this.loadCloudBanks();
       },
 
       async saveTeacherConfigAndBank() {
@@ -2224,26 +2378,31 @@
         const file = e.target.files?.[0];
         if (!file) return;
         const text = await file.text();
+        const valid = [];
+        const errors = [];
+        let meta = {
+          curs: 'General',
+          materia: 'Tecnologia i Digitalització',
+          tema: file.name.replace(/\.(csv|json)$/i, ''),
+          professor: 'Docent',
+          origen: file.name.toLowerCase().endsWith('.csv') ? 'CSV' : 'JSON'
+        };
+
         try {
           if (file.name.toLowerCase().endsWith('.json')) {
             const parsed = JSON.parse(text);
-            const normalized = this.normalizeQuestionList(parsed);
-            if (normalized.length > 0) {
-              this.questions = normalized;
-              this.activeBankMeta = {
-                id: 'import',
-                curs: parsed?.curs || 'Importat',
-                materia: parsed?.materia || 'Tecnologia i Digitalització',
-                tema: parsed?.tema || file.name.replace(/\.json$/i, ''),
-                professor: parsed?.professor || 'Importació',
-                origen: 'Fitxer JSON'
-              };
-              this.bankPickerExpanded = false;
-              this.syncBankUX();
-              await this.saveTeacherConfigAndBank();
-              this.toast(`Importades ${normalized.length} preguntes!`);
-            } else {
-              this.toast("No s'han trobat preguntes vàlides al JSON.");
+            const norm = this.normalizeQuestionList(parsed);
+            norm.forEach((q, i) => {
+              const missingOpt = q.options.some(o => !String(o || '').trim());
+              if (!q.text.trim()) errors.push(`Pregunta #${i + 1}: enunciat buit.`);
+              else if (missingOpt) errors.push(`Pregunta #${i + 1}: falta alguna de les 4 opcions.`);
+              else valid.push(q);
+            });
+            if (parsed && !Array.isArray(parsed)) {
+              meta.curs = parsed.curs || meta.curs;
+              meta.materia = parsed.materia || meta.materia;
+              meta.tema = parsed.tema || meta.tema;
+              meta.professor = parsed.professor || meta.professor;
             }
           } else if (file.name.toLowerCase().endsWith('.csv')) {
             const rows = this.parseCSV(text);
@@ -2260,48 +2419,129 @@
             const cD = idx(['optd', 'opt3', 'd', 'opcio_d']), cCorr = idx(['correcta', 'correct', 'resposta']);
             const cExp = idx(['explicacio', 'explanation']);
 
-            const parsedRows = [];
+            const mapCorr = { A: 0, B: 1, C: 2, D: 3, '0': 0, '1': 1, '2': 2, '3': 3 };
+
             for (let r = 1; r < rows.length; r++) {
               const row = rows[r];
               if (row.every(cell => !cell.trim())) continue;
+              const rowNum = r + 1;
               const textQ = cPreg >= 0 ? row[cPreg]?.trim() : '';
-              if (!textQ) continue;
-              const rawCorr = (cCorr >= 0 ? row[cCorr]?.trim().toUpperCase() : '0');
-              const mapCorr = { A: 0, B: 1, C: 2, D: 3, '0': 0, '1': 1, '2': 2, '3': 3 };
-              parsedRows.push({
+              const opts = [
+                cA >= 0 ? row[cA]?.trim() || '' : '',
+                cB >= 0 ? row[cB]?.trim() || '' : '',
+                cC >= 0 ? row[cC]?.trim() || '' : '',
+                cD >= 0 ? row[cD]?.trim() || '' : ''
+              ];
+              const rawCorr = (cCorr >= 0 ? row[cCorr]?.trim().toUpperCase() : '');
+
+              if (!textQ) { errors.push(`Fila ${rowNum}: enunciat buit.`); continue; }
+              if (opts.some(o => !o)) { errors.push(`Fila ${rowNum}: falta alguna opció (A, B, C o D).`); continue; }
+              if (!(rawCorr in mapCorr)) { errors.push(`Fila ${rowNum}: 'correcta' (${rawCorr || 'buit'}) ha de ser A, B, C o D.`); continue; }
+
+              valid.push({
                 id: `csv_${Date.now()}_${r}`,
                 curs: (cCurs >= 0 ? row[cCurs]?.trim() : '') || 'General',
                 materia: (cMateria >= 0 ? row[cMateria]?.trim() : '') || 'Tecnologia i Digitalització',
-                tema: (cTema >= 0 ? row[cTema]?.trim() : '') || 'General',
+                tema: (cTema >= 0 ? row[cTema]?.trim() : '') || meta.tema,
                 professor: (cProf >= 0 ? row[cProf]?.trim() : '') || 'Docent',
                 difficulty: (cDiff >= 0 ? row[cDiff]?.trim() : '') || 'Mitjana',
                 text: textQ,
-                options: [
-                  cA >= 0 ? row[cA]?.trim() || '' : '',
-                  cB >= 0 ? row[cB]?.trim() || '' : '',
-                  cC >= 0 ? row[cC]?.trim() || '' : '',
-                  cD >= 0 ? row[cD]?.trim() || '' : ''
-                ],
-                correct: mapCorr[rawCorr] ?? 0,
+                options: opts,
+                correct: mapCorr[rawCorr],
                 explanation: cExp >= 0 ? row[cExp]?.trim() || '' : ''
               });
             }
 
-            if (parsedRows.length === 0) return this.toast("No s'han trobat files vàlides al CSV.");
-            const first = parsedRows[0];
-            this.questions = parsedRows;
-            this.activeBankMeta = { id: 'csv_import', curs: first.curs, materia: first.materia, tema: first.tema, professor: first.professor, origen: 'Fitxer CSV' };
-            this.bankPickerExpanded = false;
-            this.syncBankUX();
-            await this.saveTeacherConfigAndBank();
-            this.toast(`Importades ${parsedRows.length} preguntes des del CSV!`);
+            if (valid.length > 0) {
+              meta.curs = valid[0].curs;
+              meta.materia = valid[0].materia;
+              meta.tema = valid[0].tema;
+              meta.professor = valid[0].professor;
+            }
           } else {
-            this.toast("Usa un fitxer .json o .csv.");
+            return this.toast("Usa un fitxer .json o .csv.");
           }
         } catch (err) {
-          this.toast("Error llegint el fitxer.");
+          return this.toast("Error llegint el fitxer: " + err.message);
+        } finally {
+          e.target.value = '';
         }
-        e.target.value = '';
+
+        this.pendingImport = { valid, errors, meta };
+        this.openImportPreviewModal();
+      },
+
+      openImportPreviewModal() {
+        if (!this.pendingImport) return;
+        const { valid, errors, meta } = this.pendingImport;
+        document.getElementById('imp-meta-curs').value = meta.curs || '';
+        document.getElementById('imp-meta-materia').value = meta.materia || '';
+        document.getElementById('imp-meta-tema').value = meta.tema || '';
+        document.getElementById('imp-meta-prof').value = meta.professor || '';
+
+        document.getElementById('imp-summary-bar').innerHTML = `
+          <span class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ ${valid.length} preguntes vàlides</span>
+          ${errors.length > 0 ? `<span class="px-3 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">⚠ ${errors.length} files amb error</span>` : ''}
+        `;
+
+        const errBox = document.getElementById('imp-errors-box');
+        if (errors.length > 0) {
+          errBox.innerHTML = errors.map(err => `<div>• ${err}</div>`).join('');
+          errBox.classList.remove('hidden');
+        } else {
+          errBox.classList.add('hidden');
+        }
+
+        document.getElementById('imp-sample-box').innerHTML = valid.slice(0, 5).map((q, i) => `
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs">
+            <div class="font-bold text-white">${i + 1}. ${q.text}</div>
+            <div class="text-emerald-300 font-mono-num mt-1">Correcta: ${['A','B','C','D'][q.correct]} · ${q.options[q.correct]}</div>
+          </div>
+        `).join('') + (valid.length > 5 ? `<div class="text-center text-xs text-slate-500 font-mono-num">... i ${valid.length - 5} preguntes més</div>` : '');
+
+        document.getElementById('btn-imp-replace').disabled = valid.length === 0;
+        document.getElementById('btn-imp-append').disabled = valid.length === 0;
+        this.openModal('modal-import-preview');
+      },
+
+      async confirmImport(mode = 'replace') {
+        if (!this.pendingImport || this.pendingImport.valid.length === 0) return;
+        const curs = document.getElementById('imp-meta-curs').value.trim() || 'General';
+        const materia = document.getElementById('imp-meta-materia').value.trim() || 'Tecnologia i Digitalització';
+        const tema = document.getElementById('imp-meta-tema').value.trim() || 'Banc CSV';
+        const professor = document.getElementById('imp-meta-prof').value.trim() || 'Docent';
+        const saveCloud = document.getElementById('imp-save-cloud').checked;
+
+        const questions = this.pendingImport.valid.map(q => ({ ...q, curs, materia, tema, professor }));
+        const bankId = `banc_${Date.now()}`;
+
+        if (saveCloud && useCloud) {
+          try {
+            await setDoc(doc(db, 'bancs', bankId), {
+              id: bankId, curs, materia, tema, professor,
+              origen: this.pendingImport.meta.origen || 'CSV',
+              preguntes: questions,
+              createdAt: Date.now()
+            });
+            await this.loadCloudBanks();
+          } catch (e) {
+            console.warn("No s'ha pogut desar el banc a Firestore:", e.message);
+          }
+        }
+
+        if (mode === 'append') {
+          this.questions = [...this.questions, ...questions];
+        } else {
+          this.questions = questions;
+          this.activeBankMeta = { id: bankId, curs, materia, tema, professor, origen: saveCloud && useCloud ? 'Firestore (CSV)' : 'CSV local' };
+        }
+
+        this.pendingImport = null;
+        this.bankPickerExpanded = false;
+        this.closeModal('modal-import-preview');
+        this.syncBankUX();
+        await this.saveTeacherConfigAndBank();
+        this.toast(`Carregades ${questions.length} preguntes${saveCloud && useCloud ? ' i desades al núvol' : ''}!`);
       }
     };
 
