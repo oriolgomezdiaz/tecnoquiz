@@ -51,6 +51,28 @@
     .animate-pop-in {
       animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+    @keyframes trackStripe {
+      from { background-position: 0 0; }
+      to { background-position: -48px 0; }
+    }
+    .race-track-bg {
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(148, 163, 184, 0.14) 0px,
+        rgba(148, 163, 184, 0.14) 22px,
+        transparent 22px,
+        transparent 48px
+      );
+      animation: trackStripe 1.2s linear infinite;
+    }
+    @keyframes flamePulse {
+      0%, 100% { transform: scale(1) translateX(0); opacity: 0.9; }
+      50% { transform: scale(1.25) translateX(-3px); opacity: 1; }
+    }
+    .flame-trail {
+      display: inline-block;
+      animation: flamePulse 0.45s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased flex flex-col">
@@ -149,6 +171,11 @@
             <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
           </div>
 
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">Vehicle per a la cursa</label>
+            <div id="vehicle-picker" class="grid grid-cols-5 gap-2"></div>
+          </div>
+
           <button type="submit" id="btn-join-submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-lg py-3.5 rounded-2xl shadow-lg transition mt-2">
             Entrar a la sala →
           </button>
@@ -219,9 +246,17 @@
         <h2 id="stu-fb-title" class="text-3xl sm:text-4xl font-black mb-2">Correcte!</h2>
         <p id="stu-fb-points" class="text-xl font-extrabold mb-1">+850 punts</p>
         <p id="stu-fb-rank" class="text-sm font-semibold opacity-90 mb-5"></p>
-        <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-4 text-left max-w-xl mx-auto">
+        <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-4 text-left max-w-xl mx-auto mb-4">
           <div class="text-xs font-extrabold uppercase tracking-wider opacity-80 mb-1">Explicació</div>
           <p id="stu-fb-explanation" class="font-medium text-sm sm:text-base"></p>
+        </div>
+
+        <div class="bg-slate-950/35 backdrop-blur-sm rounded-2xl p-4 text-left max-w-xl mx-auto border border-white/20">
+          <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-white/85 mb-2.5">
+            <span>🏁 Cursa en directe · El teu tram</span>
+            <span id="stu-race-gap" class="text-amber-300"></span>
+          </div>
+          <div id="stu-race-mini" class="space-y-2"></div>
         </div>
       </div>
 
@@ -449,6 +484,18 @@
               <p id="live-explanation-text" class="font-semibold"></p>
             </div>
 
+            <div id="teacher-race-box" class="hidden mb-6 rounded-3xl bg-slate-900 text-white p-5 border border-slate-700 shadow-inner">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">🚀</span>
+                  <h3 class="text-base sm:text-lg font-black tracking-tight">Cursa de Relleus · Classificació en directe</h3>
+                </div>
+                <span id="teacher-race-climber" class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30"></span>
+              </div>
+              <div id="teacher-race-lanes" class="space-y-2.5"></div>
+              <div id="teacher-race-overflow" class="hidden mt-3 pt-3 border-t border-slate-800 flex flex-wrap gap-2 text-xs text-slate-300"></div>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <div class="font-bold text-slate-600">
                 Respostes rebudes: <span id="live-answers-count" class="text-indigo-600 text-xl font-black">0</span> / <span id="live-total-players">0</span>
@@ -668,6 +715,13 @@
     };
 
     const AVATARS = ["🤖", "🚀", "⚡", "🧠", "🛠️", "🎮", "🦾", "💡", "🛰️", "⚙️", "🦊", "🐼"];
+    const VEHICLES = [
+      { id: "rocket", icon: "🚀", name: "Coet" },
+      { id: "ufo", icon: "🛸", name: "OVNI" },
+      { id: "train", icon: "🚄", name: "AVE" },
+      { id: "car", icon: "🏎️", name: "Cotxe" },
+      { id: "snail", icon: "🐢", name: "Meme" }
+    ];
     const KAHOOT_STYLES = [
       { cls: "kahoot-red", shape: "▲", label: "A", bg: "bg-[#e21b3c]" },
       { cls: "kahoot-blue", shape: "◆", label: "B", bg: "bg-[#1368ce]" },
@@ -724,6 +778,8 @@
       bankPickerExpanded: true,
       manifestPackages: [],
       selectedAvatar: AVATARS[0],
+      selectedVehicle: VEHICLES[0].icon,
+      prevRanks: {},
       roomCode: null,
       roomData: null,
       players: [],
@@ -738,6 +794,7 @@
 
       init() {
         this.renderAvatarPicker();
+        this.renderVehiclePicker();
         this.bindForms();
         this.syncBankUX();
         this.loadManifestPackages();
@@ -1053,6 +1110,159 @@
         });
       },
 
+      renderVehiclePicker() {
+        const container = document.getElementById('vehicle-picker');
+        if (!container) return;
+        container.innerHTML = VEHICLES.map(v => `
+          <button type="button" data-veh="${v.icon}"
+            class="veh-btn p-2 rounded-xl border-2 transition flex flex-col items-center gap-0.5 ${v.icon === this.selectedVehicle ? 'border-indigo-600 bg-indigo-50 scale-105' : 'border-slate-200 hover:bg-slate-50'}">
+            <span class="text-xl leading-none">${v.icon}</span>
+            <span class="text-[10px] font-bold text-slate-600">${v.name}</span>
+          </button>
+        `).join('');
+        container.querySelectorAll('.veh-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.selectedVehicle = btn.dataset.veh;
+            this.renderVehiclePicker();
+          });
+        });
+      },
+
+      getRaceStandings(qIdx) {
+        const ranked = this.getRankedPlayers();
+        const leaderScore = Math.max(1, ranked[0]?.score || 1);
+        const currentRanks = {};
+        let bestClimber = null;
+        let bestDelta = 0;
+
+        const items = ranked.map((p, idx) => {
+          const rank = idx + 1;
+          currentRanks[p.id] = rank;
+          const prevRank = this.prevRanks[p.id];
+          const delta = prevRank ? (prevRank - rank) : 0;
+          if (delta > bestDelta) {
+            bestDelta = delta;
+            bestClimber = { name: p.name, delta };
+          }
+          const ans = p.answers?.[qIdx];
+          const gained = ans?.pts || 0;
+          const hit = Boolean(ans?.isCorrect);
+          const pct = Math.max(6, Math.min(94, Math.round(((p.score || 0) / leaderScore) * 90) + 4));
+          return {
+            ...p,
+            rank,
+            delta,
+            gained,
+            hit,
+            pct,
+            gap: Math.max(0, (ranked[0]?.score || 0) - (p.score || 0))
+          };
+        });
+
+        return { items, currentRanks, bestClimber };
+      },
+
+      renderTeacherRace(qIdx) {
+        const box = document.getElementById('teacher-race-box');
+        const lanes = document.getElementById('teacher-race-lanes');
+        const overflow = document.getElementById('teacher-race-overflow');
+        const climberBadge = document.getElementById('teacher-race-climber');
+        if (!box || !lanes) return;
+
+        if (this.players.length === 0) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        const { items, currentRanks, bestClimber } = this.getRaceStandings(qIdx);
+        const top = items.slice(0, 8);
+        const rest = items.slice(8);
+
+        climberBadge.textContent = bestClimber
+          ? `📈 Remuntada: ${bestClimber.name} (+${bestClimber.delta})`
+          : `🏁 ${items.length} corredors en pista`;
+
+        lanes.innerHTML = top.map(p => {
+          const deltaBadge = p.delta > 0
+            ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">▲ +${p.delta}</span>`
+            : (p.delta < 0 ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">▼ ${p.delta}</span>` : '');
+          const trail = p.hit
+            ? `<span class="flame-trail text-sm">${(p.streak || 0) >= 2 ? '🔥🔥' : '⚡'}</span>`
+            : '';
+          const gainedText = p.gained > 0 ? `<span class="text-emerald-300 font-black">+${p.gained}</span>` : `<span class="text-slate-500">+0</span>`;
+          return `
+            <div class="relative rounded-2xl bg-slate-800/90 border border-slate-700/80 px-3 py-2 overflow-hidden">
+              <div class="race-track-bg absolute inset-0 opacity-45 pointer-events-none"></div>
+              <div class="relative z-10 flex items-center gap-3">
+                <span class="w-7 text-center text-xs font-black text-amber-300">#${p.rank}</span>
+                <div class="flex-1 relative h-8 flex items-center">
+                  <div class="transition-all duration-700 ease-out inline-flex items-center gap-1.5 bg-slate-950/90 border border-white/15 rounded-full px-2.5 py-1 shadow-md"
+                    style="margin-left: ${Math.max(0, (p.pct - 6) * 0.72)}%">
+                    ${trail}
+                    <span class="text-base leading-none">${p.vehicle || '🚀'}</span>
+                    <span class="text-xs font-extrabold text-white whitespace-nowrap">${p.name}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs flex-shrink-0">
+                  ${deltaBadge}
+                  ${gainedText}
+                  <span class="font-black text-indigo-300 w-16 text-right">${p.score || 0} pts</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        if (rest.length > 0) {
+          overflow.classList.remove('hidden');
+          overflow.innerHTML = rest.map(p => `
+            <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 font-semibold">
+              #${p.rank} ${p.vehicle || '🚀'} ${p.name} (${p.score || 0})
+            </span>
+          `).join('');
+        } else {
+          overflow.classList.add('hidden');
+        }
+
+        box.classList.remove('hidden');
+        this.prevRanks = currentRanks;
+      },
+
+      renderStudentRaceMini(qIdx) {
+        const container = document.getElementById('stu-race-mini');
+        const gapEl = document.getElementById('stu-race-gap');
+        if (!container || !this.student) return;
+
+        const { items } = this.getRaceStandings(qIdx);
+        const myIdx = items.findIndex(p => p.id === this.student.id);
+        if (myIdx === -1) {
+          container.innerHTML = '';
+          return;
+        }
+        const me = items[myIdx];
+        const start = Math.max(0, myIdx - 1);
+        const windowItems = items.slice(start, start + 3);
+
+        gapEl.textContent = me.gap === 0 ? "👑 Líder!" : `A ${me.gap} pts del líder`;
+
+        container.innerHTML = windowItems.map(p => {
+          const isMe = p.id === this.student.id;
+          return `
+            <div class="rounded-xl px-3 py-2 flex items-center justify-between gap-2 ${isMe ? 'bg-white/25 ring-2 ring-amber-300' : 'bg-white/10'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-black text-amber-200">#${p.rank}</span>
+                <span class="text-lg leading-none">${p.vehicle || '🚀'}</span>
+                <span class="text-sm font-extrabold truncate">${p.name}${isMe ? ' (Tu)' : ''}</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-black flex-shrink-0">
+                ${p.gained > 0 ? `<span class="text-emerald-200">+${p.gained}</span>` : ''}
+                <span>${p.score || 0} pts</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      },
+
       bindForms() {
         document.getElementById('form-student-join').addEventListener('submit', (e) => {
           e.preventDefault();
@@ -1250,6 +1460,7 @@
         document.getElementById('live-q-counter').textContent = `Pregunta ${this.roomData.qIndex + 1}/${this.roomData.questions.length}`;
         document.getElementById('live-q-text').textContent = q.text;
         document.getElementById('live-explanation-box').classList.add('hidden');
+        document.getElementById('teacher-race-box').classList.add('hidden');
         document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
         this.updateLiveStats();
         this.startTeacherTimer();
@@ -1325,6 +1536,7 @@
         document.getElementById('live-explanation-text').textContent = q.explanation;
         document.getElementById('live-explanation-box').classList.remove('hidden');
         this.updateLiveStats();
+        this.renderTeacherRace(this.roomData.qIndex);
         if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { status: 'reveal' });
       },
 
@@ -1486,7 +1698,7 @@
 
         const studentId = currentUser?.uid || getOrCreateLocalUid();
         this.roomCode = code;
-        this.student = { id: studentId, name, avatar: this.selectedAvatar, score: 0, streak: 0, correctCount: 0, answers: {} };
+        this.student = { id: studentId, name, avatar: this.selectedAvatar, vehicle: this.selectedVehicle, score: 0, streak: 0, correctCount: 0, answers: {} };
         await setDoc(doc(this.playersCol(code), studentId), this.student);
 
         document.getElementById('stu-hud-avatar').textContent = this.student.avatar;
@@ -1636,6 +1848,7 @@
         const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
         const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
         document.getElementById('stu-fb-rank').textContent = rank > 0 ? `Posició actual: ${rank}n de ${sorted.length}` : '';
+        this.renderStudentRaceMini(qIdx);
         this.showStudentStage('stu-stage-feedback');
       },
 
