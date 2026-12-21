@@ -475,9 +475,6 @@
             <button onclick="app.exportRankingCSV()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
               ⬇ Descarregar rànquing (CSV)
             </button>
-            <button onclick="app.exportResultsJSON()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
-              ⬇ Exportar Resultats (JSON)
-            </button>
             <button onclick="app.cancelGame()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-sm shadow">
               🔄 Nova Partida
             </button>
@@ -1762,11 +1759,6 @@
         const rows = [["Posicio", "Nom", "Encerts", "Puntuacio"]];
         sorted.forEach((p, i) => rows.push([i + 1, `"${p.name}"`, p.correctCount || 0, p.score || 0]));
         this.downloadFile(`tecnoquiz_resultats_${this.roomCode}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8');
-      },
-
-      exportResultsJSON() {
-        const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
-        this.downloadFile(`tecnoquiz_resultats_${this.roomCode}.json`, JSON.stringify(sorted, null, 2), 'application/json');
       },
 
       exportQuestionsJSON() {
