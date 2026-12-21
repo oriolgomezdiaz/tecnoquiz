@@ -1,0 +1,73 @@
+{
+  "curs": "2n ESO",
+  "materia": "Tecnologia i Digitalització",
+  "tema": "Unitat 1 · Necessitats humanes i procés tecnològic",
+  "professor": "Oriol Gómez",
+  "preguntes": [
+    {
+      "id": "u1-01",
+      "dificultat": "facil",
+      "pregunta": "Quina de les següents és una necessitat humana bàsica o primària?",
+      "opcions": [
+        "Comunicar-se a distància per xarxes socials",
+        "Beure aigua potable i protegir-se del clima",
+        "Tenir un rellotge intel·ligent",
+        "Jugar a videojocs en línia"
+      ],
+      "correcta": 1,
+      "explicacio": "Les necessitats bàsiques són indispensables per a la supervivència i la salut."
+    },
+    {
+      "id": "u1-02",
+      "dificultat": "facil",
+      "pregunta": "Segons els materials del curs, quin exemple correspon a una necessitat secundària?",
+      "opcions": [
+        "Sabates esportives per evitar ferides",
+        "Un depurador d'aigua",
+        "Un bus escolar per desplaçar-se",
+        "Un abric per a l'hivern"
+      ],
+      "correcta": 2,
+      "explicacio": "El bus escolar estalvia temps i esforç, però no és imprescindible per sobreviure."
+    },
+    {
+      "id": "u1-03",
+      "dificultat": "mitjana",
+      "pregunta": "Quins són els 3 grans pilars de la tecnologia?",
+      "opcions": [
+        "Disseny, publicitat i vendes",
+        "La necessitat, la ciència i la tècnica",
+        "El paper, el llapis i la regla",
+        "L'informàtica, el comerç i el reciclatge"
+      ],
+      "correcta": 1,
+      "explicacio": "La tecnologia uneix el «per què» (necessitat), el coneixement (ciència) i l'acció/habilitat (tècnica)."
+    },
+    {
+      "id": "u1-04",
+      "dificultat": "mitjana",
+      "pregunta": "Quina afirmació és certa segons l'activitat inicial de la Unitat 1?",
+      "opcions": [
+        "Els mobles de l'aula no són tecnologia",
+        "Només els ordinadors són tecnologia",
+        "L'aire que respirem o nosaltres mateixos no som tecnologia",
+        "Les parets i les pissarres no tenen component tecnològic"
+      ],
+      "correcta": 2,
+      "explicacio": "L'aula està plena de solucions creades per l'ésser humà per resoldre necessitats."
+    },
+    {
+      "id": "u1-05",
+      "dificultat": "mitjana",
+      "pregunta": "En el procés tecnològic, quin element ajuda a organitzar solucions abans de construir?",
+      "opcions": [
+        "La pluja d'idees i els diagrames de flux",
+        "Llançar el producte directament al mercat",
+        "Eliminar la fase d'avaluació",
+        "Fer el caixetí sense mesures"
+      ],
+      "correcta": 0,
+      "explicacio": "Entre els objectius de la unitat hi ha tècniques com la pluja d'idees i els diagrames de flux."
+    }
+  ]
+}

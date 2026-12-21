@@ -3,20 +3,36 @@
   "actualitzat": "2026-12-21",
   "paquets": [
     {
-      "id": "2n-eso-tecno-base",
+      "id": "2n-eso-u1-necessitats-i-proces-tecnologic",
       "curs": "2n ESO",
       "materia": "Tecnologia i Digitalització",
-      "tema": "U1, U2 i Societat digital",
+      "tema": "Unitat 1 · Necessitats humanes i procés tecnològic",
       "professor": "Oriol Gómez",
-      "fitxer": "data/cursos/2n-eso/u1-u2-societat-digital.json"
+      "fitxer": "data/cursos/2n-eso/u1-necessitats-i-proces-tecnologic.json"
     },
     {
-      "id": "3r-eso-electricitat",
-      "curs": "3r ESO",
+      "id": "2n-eso-u1-enginyeria-inversa",
+      "curs": "2n ESO",
       "materia": "Tecnologia i Digitalització",
-      "tema": "L'electricitat",
+      "tema": "Unitat 1 · Enginyeria inversa",
       "professor": "Oriol Gómez",
-      "fitxer": "data/cursos/3r-eso/electricitat-3r-eso.json"
+      "fitxer": "data/cursos/2n-eso/u1-enginyeria-inversa.json"
+    },
+    {
+      "id": "2n-eso-u2-dibuix-tecnic-i-vistes",
+      "curs": "2n ESO",
+      "materia": "Tecnologia i Digitalització",
+      "tema": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+      "professor": "Oriol Gómez",
+      "fitxer": "data/cursos/2n-eso/u2-dibuix-tecnic-i-vistes.json"
+    },
+    {
+      "id": "2n-eso-societat-i-vida-digital",
+      "curs": "2n ESO",
+      "materia": "Tecnologia i Digitalització",
+      "tema": "Societat i vida digital (13 anys)",
+      "professor": "Oriol Gómez",
+      "fitxer": "data/cursos/2n-eso/societat-i-vida-digital.json"
     }
   ]
 }

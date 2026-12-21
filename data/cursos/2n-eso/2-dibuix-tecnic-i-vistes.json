@@ -1,0 +1,86 @@
+{
+  "curs": "2n ESO",
+  "materia": "Tecnologia i Digitalització",
+  "tema": "Unitat 2 · Dibuix tècnic, eines i projecte de vistes",
+  "professor": "Oriol Gómez",
+  "preguntes": [
+    {
+      "id": "u2-10",
+      "dificultat": "facil",
+      "pregunta": "Quin tipus de llapis és més adequat per traçar línies guia suaus en dibuix tècnic?",
+      "opcions": [
+        "5B",
+        "2B",
+        "2H o 4H",
+        "Un retolador gruixut"
+      ],
+      "correcta": 2,
+      "explicacio": "Els llapis de mina dura (H) s'usen per a dibuix tècnic i línies auxiliars."
+    },
+    {
+      "id": "u2-11",
+      "dificultat": "facil",
+      "pregunta": "Quins angles té l'escaire?",
+      "opcions": [
+        "90°, 60° i 30°",
+        "90°, 45° i 45°",
+        "120°, 30° i 30°",
+        "90°, 75° i 15°"
+      ],
+      "correcta": 1,
+      "explicacio": "L'escaire és un triangle rectangle isòsceles amb dos angles de 45° i un de 90°."
+    },
+    {
+      "id": "u2-12",
+      "dificultat": "mitjana",
+      "pregunta": "Quina propietat compleix el cartabó?",
+      "opcions": [
+        "Té dos costats iguals",
+        "La hipotenusa fa el doble que el catet menor",
+        "Només serveix per mesurar angles de 180°",
+        "És un semicercle graduat"
+      ],
+      "correcta": 1,
+      "explicacio": "El cartabó és un triangle rectangle escalè (90°, 60° i 30°)."
+    },
+    {
+      "id": "u2-13",
+      "dificultat": "mitjana",
+      "pregunta": "Quines són les mides d'un full DIN A4?",
+      "opcions": [
+        "297 × 420 mm",
+        "210 × 297 mm",
+        "148 × 210 mm",
+        "420 × 594 mm"
+      ],
+      "correcta": 1,
+      "explicacio": "En el projecte de vistes es reprodueix la plantilla en un DIN A4 vertical."
+    },
+    {
+      "id": "u2-14",
+      "dificultat": "facil",
+      "pregunta": "Què indica l'escala 1:2?",
+      "opcions": [
+        "Escala d'ampliació (el doble)",
+        "Escala natural (igual que la realitat)",
+        "Escala de reducció (la meitat)",
+        "Que no cal acotar el dibuix"
+      ],
+      "correcta": 2,
+      "explicacio": "Quan l'objecte és gran per al paper, s'aplica una escala de reducció com 1:2."
+    },
+    {
+      "id": "u2-15",
+      "dificultat": "mitjana",
+      "pregunta": "En el projecte de vistes, quina mida ocupa cada cara de 3 × 3 cubs si cada cub fa 2 × 2 cm?",
+      "opcions": [
+        "3 × 3 cm",
+        "6 × 6 cm",
+        "9 × 9 cm",
+        "12 × 12 cm"
+      ],
+      "correcta": 1,
+      "explicacio": "3 cubs × 2 cm = 6 cm per costat (alçat, planta i perfil esquerre)."
+    }
+  ]
+}

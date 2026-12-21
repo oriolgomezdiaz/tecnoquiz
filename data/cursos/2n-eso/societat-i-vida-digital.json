@@ -1,0 +1,74 @@
+{
+  "curs": "2n ESO",
+  "materia": "Tecnologia i Digitalització",
+  "tema": "Societat i vida digital (13 anys)",
+  "professor": "Oriol Gómez",
+  "preguntes": [
+    {
+      "id": "sd-16",
+      "dificultat": "facil",
+      "pregunta": "Per què un algorisme de xarxes socials et mostra sovint vídeos molt semblants?",
+      "opcions": [
+        "Perquè és l'únic contingut que existeix a internet",
+        "Perquè aprèn de les teves interaccions per retenir l'atenció",
+        "Perquè el teu mòbil esborra la resta de comptes",
+        "Perquè ho decideix el professor de Tecnologia"
+      ],
+      "correcta": 1,
+      "explicacio": "Els sistemes de recomanació prioritzen el temps de permanència i la reacció."
+    },
+    {
+      "id": "sd-17",
+      "dificultat": "facil",
+      "pregunta": "Quina és la millor pràctica davant d'un rumor o notícia viral sobre un famós o un esdeveniment?",
+      "opcions": [
+        "Compartir-lo ràpid per veure si és cert",
+        "Contrastar-lo en fonts fiables abans de difondre'l",
+        "Donar-li «m'agrada» perquè surti a més gent",
+        "Canviar el nom de l'autor i publicar-lo"
+      ],
+      "correcta": 1,
+      "explicacio": "Verificar l'origen redueix la desinformació i els malentesos a l'aula."
+    },
+    {
+      "id": "sd-18",
+      "dificultat": "mitjana",
+      "pregunta": "Quin impacte té el fast fashion (roba molt barata i d'ús ràpid) des del punt de vista tecnològic i ambiental?",
+      "opcions": [
+        "Cap, perquè la roba no consumeix recursos",
+        "Augment de residus tèxtils, aigua i emissions en la cadena de producció",
+        "Només afecta el preu final, mai el medi ambient",
+        "Fa que els teixits durin sempre més que la fibra natural"
+      ],
+      "correcta": 1,
+      "explicacio": "Connecta directament amb l'anàlisi d'impacte i residus de la Unitat 1."
+    },
+    {
+      "id": "sd-19",
+      "dificultat": "facil",
+      "pregunta": "Què pots fer per reduir l'impacte dels residus electrònics (e-waste) quan un mòbil o auriculars van malament?",
+      "opcions": [
+        "Llançar-los al contenidor groc o al rebuig normal",
+        "Guardar-los en un calaix per sempre sense reciclar",
+        "Reparar-los, reutilitzar-los o portar-los a un punt verd / deixalleria",
+        "Obrir la bateria amb eines metàl·liques a casa"
+      ],
+      "correcta": 2,
+      "explicacio": "La reparació i el reciclatge adequat recuperen materials i eviten tòxics."
+    },
+    {
+      "id": "sd-20",
+      "dificultat": "facil",
+      "pregunta": "Quin hàbit ajuda més a mantenir el descans si fas servir pantalles a la nit?",
+      "opcions": [
+        "Apujar la brillantor al màxim",
+        "Activar el mode nocturn i fixar una hora de desconnexió abans de dormir",
+        "Encadenar notificacions fins a quedar-te adormit",
+        "Posar l'alarma cada dos minuts"
+      ],
+      "correcta": 1,
+      "explicacio": "Reduir l'estimulació lumínica i cognitiva millora la qualitat del son."
+    }
+  ]
+}
+```[cite: 11, 12, 13, 14]
