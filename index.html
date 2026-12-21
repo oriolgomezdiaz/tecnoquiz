@@ -190,7 +190,10 @@
       <div id="stu-stage-question" class="hidden space-y-4">
         <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-7">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <span id="stu-q-block" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">Bloc</span>
+            <div class="flex items-center gap-2">
+              <span id="stu-q-block" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">Bloc</span>
+              <span id="stu-q-final-badge" class="hidden text-xs font-black px-3 py-1 rounded-full bg-amber-400 text-amber-950 animate-pulse">⭐ Pregunta Final x2</span>
+            </div>
             <span id="stu-q-counter" class="text-sm font-extrabold text-slate-500">Pregunta 1/1</span>
           </div>
           <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mb-5">
@@ -430,6 +433,7 @@
               <div class="flex items-center gap-2">
                 <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-black">Sala <span id="live-room-code"></span></span>
                 <span id="live-q-block" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Bloc</span>
+                <span id="live-q-final-badge" class="hidden px-3 py-1 rounded-full bg-amber-400 text-amber-950 text-xs font-black animate-pulse">⭐ Pregunta Final x2</span>
               </div>
               <div class="flex items-center gap-3">
                 <span id="live-q-counter" class="font-extrabold text-slate-600">Pregunta 1/1</span>
@@ -1242,6 +1246,7 @@
         const q = this.roomData.questions[this.roomData.qIndex];
         document.getElementById('live-room-code').textContent = this.roomCode;
         document.getElementById('live-q-block').textContent = q.block;
+        document.getElementById('live-q-final-badge').classList.toggle('hidden', this.roomData.qIndex !== this.roomData.questions.length - 1);
         document.getElementById('live-q-counter').textContent = `Pregunta ${this.roomData.qIndex + 1}/${this.roomData.questions.length}`;
         document.getElementById('live-q-text').textContent = q.text;
         document.getElementById('live-explanation-box').classList.add('hidden');
@@ -1524,6 +1529,7 @@
         const q = this.roomData.questions[qIdx];
         this.showStudentStage('stu-stage-question');
         document.getElementById('stu-q-block').textContent = q.block;
+        document.getElementById('stu-q-final-badge').classList.toggle('hidden', qIdx !== this.roomData.questions.length - 1);
         document.getElementById('stu-q-counter').textContent = `Pregunta ${qIdx + 1}/${this.roomData.questions.length}`;
         document.getElementById('stu-q-text').textContent = q.text;
         document.getElementById('stu-paused-banner').classList.toggle('hidden', !this.roomData.paused);
@@ -1568,13 +1574,26 @@
 
         const q = this.roomData.questions[qIdx];
         const elapsed = Math.min(this.roomData.timePerQ, (Date.now() - this.roomData.questionStartAt) / 1000);
-        const timeRatio = Math.max(0, 1 - elapsed / this.roomData.timePerQ);
         const isCorrect = choice === q.correct;
         let pts = 0;
         if (isCorrect) {
+          const baseByDiff = { 'Fàcil': 400, 'Mitjana': 500, 'Difícil': 700 };
+          const basePts = baseByDiff[q.difficulty] || 500;
+
+          // 2 segons de gràcia per llegir l'enunciat
+          const effectiveElapsed = Math.max(0, elapsed - 2);
+          const effectiveTotal = Math.max(1, this.roomData.timePerQ - 2);
+          const timeRatio = Math.max(0, 1 - effectiveElapsed / effectiveTotal);
+          const speedBonus = Math.round(500 * timeRatio);
+
           this.student.streak = (this.student.streak || 0) + 1;
           const streakBonus = Math.min(300, (this.student.streak - 1) * 100);
-          pts = 500 + Math.round(500 * timeRatio) + streakBonus;
+
+          // Multiplicador x2 a l'última pregunta
+          const isLastQ = qIdx === this.roomData.questions.length - 1;
+          const multiplier = isLastQ ? 2 : 1;
+
+          pts = (basePts + speedBonus + streakBonus) * multiplier;
           this.student.score = (this.student.score || 0) + pts;
           this.student.correctCount = (this.student.correctCount || 0) + 1;
         } else {
