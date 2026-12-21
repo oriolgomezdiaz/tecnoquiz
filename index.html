@@ -3,427 +3,334 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TecnoQuiz Arena · IES s'Arenal</title>
+  <title>TecnoQuiz · IES s'Arenal</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Chakra Petch (joc), Inter (lectura), JetBrains Mono (dades) -->
+  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <!-- QRCode.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Canvas Confetti -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <!-- Tone.js (so sintetitzat opcional) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            game: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
   <style>
-    :root {
-      --bg-arena: #0b0f19;
-      --neon-cyan: #00f0ff;
-      --neon-magenta: #ff2a85;
-      --neon-amber: #ffb703;
-      --neon-emerald: #10b981;
-    }
-
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-arena);
-      color: #f8fafc;
+      background: linear-gradient(135deg, #f0f4ff 0%, #e6eeff 50%, #f5f3ff 100%);
       min-height: 100vh;
-      overflow-x: hidden;
     }
-
-    /* Fons Arena Esports amb rejilla de perspectiva subtil i halos de neó */
-    .arena-bg {
-      background-color: #0b0f19;
-      background-image:
-        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(0, 240, 255, 0.16), transparent 65%),
-        radial-gradient(ellipse 65% 45% at 92% 88%, rgba(255, 42, 133, 0.13), transparent 60%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    .kahoot-red { background-color: #e21b3c; border-bottom: 5px solid #a81029; }
+    .kahoot-red:hover:not(:disabled) { background-color: #c91634; }
+    .kahoot-blue { background-color: #1368ce; border-bottom: 5px solid #0d4b96; }
+    .kahoot-blue:hover:not(:disabled) { background-color: #1058b0; }
+    .kahoot-yellow { background-color: #d89e00; border-bottom: 5px solid #a17600; }
+    .kahoot-yellow:hover:not(:disabled) { background-color: #c28e00; }
+    .kahoot-green { background-color: #26890c; border-bottom: 5px solid #1b6308; }
+    .kahoot-green:hover:not(:disabled) { background-color: #21770a; }
+    .kahoot-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
     }
-
-    .font-game { font-family: 'Chakra Petch', system-ui, sans-serif; }
-    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-
-    /* Glassmorphism fosc */
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 20px 45px -18px rgba(0, 0, 0, 0.75);
-    }
-
-    /* Botons 3D tàctils */
-    .btn-3d {
-      transition: transform 90ms ease, border-bottom-width 90ms ease, filter 120ms ease;
-    }
-    .btn-3d:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-3d:active:not(:disabled) {
-      transform: translateY(4px);
-      border-bottom-width: 2px !important;
-    }
-    .btn-3d:disabled {
-      opacity: 0.5;
+    .kahoot-btn:disabled {
+      opacity: 0.55;
       cursor: not-allowed;
     }
-
-    .kahoot-red { background: linear-gradient(180deg, #ff2a85 0%, #be123c 100%); border-bottom: 6px solid #881337; }
-    .kahoot-blue { background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%); border-bottom: 6px solid #0c4a6e; }
-    .kahoot-yellow { background: linear-gradient(180deg, #ffb703 0%, #b45309 100%); border-bottom: 6px solid #78350f; }
-    .kahoot-green { background: linear-gradient(180deg, #10b981 0%, #047857 100%); border-bottom: 6px solid #064e3b; }
-
-    .neon-cyan { box-shadow: 0 0 24px -4px rgba(0, 240, 255, 0.45); }
-    .neon-amber { box-shadow: 0 0 28px -4px rgba(255, 183, 3, 0.45); }
-
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
     @keyframes popIn {
-      0% { transform: scale(0.9); opacity: 0; }
-      70% { transform: scale(1.03); opacity: 1; }
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .animate-pop-in { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-    @keyframes shakeX {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-10px); }
-      40% { transform: translateX(10px); }
-      60% { transform: translateX(-6px); }
-      80% { transform: translateX(6px); }
+    .animate-pop-in {
+      animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    .animate-shake { animation: shakeX 0.38s ease-in-out; }
-
-    @keyframes pulseFire {
-      0%, 100% { transform: scale(1); filter: brightness(1); }
-      50% { transform: scale(1.06); filter: brightness(1.22); }
-    }
-    .animate-fire { animation: pulseFire 1.05s ease-in-out infinite; }
   </style>
 </head>
-<body class="arena-bg text-slate-100 antialiased flex flex-col">
+<body class="text-slate-800 antialiased flex flex-col">
 
-  <!-- =====================================================================
-       CAPÇALERA PRINCIPAL
-       ===================================================================== -->
-  <header class="w-full bg-[#0b0f19]/90 backdrop-blur-md border-b border-white/10 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+  <!-- Barra superior discreta -->
+  <header class="w-full bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <button onclick="app.goHome()" class="flex items-center gap-2.5 text-left group">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00f0ff] to-[#ff2a85] text-slate-950 flex items-center justify-center font-game font-bold text-lg shadow-lg group-hover:rotate-3 transition">
-          TQ
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xl shadow-md group-hover:scale-105 transition">
+          T
         </div>
-        <div class="leading-none">
-          <h1 class="font-game font-bold italic text-lg sm:text-xl tracking-wide text-white">
-            TECNO<span class="text-[#00f0ff]">QUIZ</span>
-          </h1>
-          <p class="font-mono-num text-[10px] tracking-widest uppercase text-slate-400 mt-0.5">
-            IES S'ARENAL · PROF. ORIOL GÓMEZ
-          </p>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold leading-tight text-slate-900">TecnoQuiz · IES s'Arenal</h1>
+          <p class="text-xs text-slate-500 font-medium">Tecnologia i Digitalització · Prof. Oriol Gómez</p>
         </div>
       </button>
-
       <div class="flex items-center gap-2">
-        <button id="btn-sound-toggle" onclick="app.toggleSound()" title="Activar/Silenciar efectes de so"
-          class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-xs font-mono-num text-[#00f0ff] hover:bg-slate-800 transition">
-          🔊 ON
-        </button>
-        <span id="conn-badge" class="inline-flex items-center gap-1.5 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Connectant...
+        <span id="conn-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Connectant...
         </span>
-        <button id="btn-back-home" onclick="app.goHome()" class="hidden text-xs font-game font-bold uppercase tracking-wide px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition">
+        <button id="btn-back-home" onclick="app.goHome()" class="hidden text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
           ← Inici
         </button>
       </div>
     </div>
   </header>
 
-  <!-- =====================================================================
-       CONTENIDOR PRINCIPAL
-       ===================================================================== -->
+  <!-- Contenidor principal -->
   <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8">
 
     <!-- VISTA 1: PANTALLA INICIAL -->
     <section id="view-home" class="animate-fade-in max-w-3xl mx-auto text-center py-6 sm:py-12">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] font-mono-num font-bold text-xs uppercase tracking-widest mb-6">
-        <span class="w-2 h-2 rounded-full bg-[#00f0ff] animate-ping"></span>
-        ESO · BATXILLERAT · FP
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold text-sm mb-6">
+        ⚡ Concurs interactiu a l'aula
       </div>
-      <h2 class="font-game font-bold italic text-4xl sm:text-6xl text-white tracking-tight leading-none mb-4">
-        TECNO<span class="text-transparent bg-clip-text bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff2a85]">QUIZ</span> ARENA
+      <h2 class="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
+        TecnoQuiz · <span class="text-indigo-600">IES s'Arenal</span>
       </h2>
-      <p class="text-base sm:text-lg text-slate-400 font-medium mb-10 max-w-xl mx-auto">
-        Tecnologia i Digitalització · Concurs interactiu competitiu a l'aula
+      <p class="text-lg sm:text-xl text-slate-600 font-medium mb-10">
+        Tecnologia i Digitalització · Prof. Oriol Gómez
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl mx-auto mb-10">
-        <button onclick="app.openStudentJoin()" class="btn-3d group glass-panel rounded-3xl p-8 text-left flex flex-col justify-between min-h-[190px] border-b-[6px] border-[#00f0ff]/70 hover:border-[#00f0ff]">
-          <div class="w-14 h-14 rounded-2xl bg-[#00f0ff]/15 border border-[#00f0ff]/40 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
+        <button onclick="app.openStudentJoin()" class="group relative bg-gradient-to-br from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-3xl p-8 shadow-xl hover:shadow-2xl transition transform hover:-translate-y-1 text-left flex flex-col justify-between min-h-[180px]">
+          <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
             🎮
           </div>
           <div>
-            <h3 class="font-game font-bold italic text-2xl text-white uppercase tracking-wide mb-1">Soc Alumne</h3>
-            <p class="text-slate-400 text-sm">Uneix-te a l'arena amb el codi de 6 xifres i lluita pel podi</p>
+            <h3 class="text-2xl font-extrabold mb-1">Soc Alumne</h3>
+            <p class="text-indigo-100 text-sm font-medium">Unir-se a una partida amb el codi de sala</p>
           </div>
         </button>
 
-        <button onclick="app.openTeacherPinModal()" class="btn-3d group glass-panel rounded-3xl p-8 text-left flex flex-col justify-between min-h-[190px] border-b-[6px] border-[#ff2a85]/70 hover:border-[#ff2a85]">
-          <div class="w-14 h-14 rounded-2xl bg-[#ff2a85]/15 border border-[#ff2a85]/40 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
+        <button onclick="app.openTeacherPinModal()" class="group relative bg-gradient-to-br from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black text-white rounded-3xl p-8 shadow-xl hover:shadow-2xl transition transform hover:-translate-y-1 text-left flex flex-col justify-between min-h-[180px]">
+          <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
             🧑‍🏫
           </div>
           <div>
-            <h3 class="font-game font-bold italic text-2xl text-white uppercase tracking-wide mb-1">Mode Professor</h3>
-            <p class="text-slate-400 text-sm">Tria un banc, crea la sala en directe i gestiona preguntes</p>
+            <h3 class="text-2xl font-extrabold mb-1">Mode Professor</h3>
+            <p class="text-slate-300 text-sm font-medium">Triar banc, crear partida i gestionar preguntes</p>
           </div>
         </button>
       </div>
 
       <!-- Avís RGPD -->
-      <div class="max-w-2xl mx-auto glass-panel rounded-2xl p-4 text-xs sm:text-sm text-slate-400 flex items-start gap-3 text-left">
+      <div class="max-w-2xl mx-auto bg-white/80 border border-slate-200 rounded-2xl p-4 text-xs sm:text-sm text-slate-600 flex items-start gap-3 text-left shadow-sm">
         <span class="text-lg">🔒</span>
         <div>
-          <strong class="text-slate-200">Privacitat escolar (RGPD):</strong>
-          Aquesta eina és d'ús exclusivament educatiu. No requereix registre, correu ni contrasenyes per als alumnes; només un nom o inicial durant la sessió. El professor pot esborrar les dades de sessions antigues en qualsevol moment.
+          <strong class="text-slate-800">Avís de privacitat escolar (RGPD):</strong>
+          Aquesta eina és d'ús exclusivament educatiu. No requereix registre, correu electrònic ni contrasenyes per als alumnes; només es fa servir un nom o inicial durant la sessió. El professor pot esborrar les dades de sessions antigues en qualsevol moment.
         </div>
       </div>
     </section>
 
     <!-- VISTA 2: ACCÉS ALUMNE -->
     <section id="view-student-join" class="hidden animate-fade-in max-w-lg mx-auto">
-      <div class="text-center mb-5">
-        <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase">Entra a l'<span class="text-[#00f0ff]">Arena</span></h2>
-        <p class="text-sm text-slate-400 mt-1">Introdueix el codi de la pissarra digital i tria el teu emblema.</p>
-      </div>
-      <div class="glass-panel rounded-3xl p-6 sm:p-8">
+      <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8">
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-1">Uneix-te a la partida</h2>
+        <p class="text-sm text-slate-500 mb-6">Introdueix el codi que mostra la pissarra digital.</p>
+
         <form id="form-student-join" class="space-y-4">
           <div>
-            <label class="block font-game font-bold uppercase tracking-wider text-xs text-[#00f0ff] mb-1.5">Codi de sala (6 xifres)</label>
-            <input type="text" id="join-room-code" maxlength="6" inputmode="numeric" required placeholder="482910"
-              class="w-full font-mono-num text-center text-3xl font-extrabold tracking-[0.25em] px-4 py-3 rounded-2xl bg-slate-950/90 border-2 border-slate-700 focus:border-[#00f0ff] text-white outline-none transition" />
+            <label class="block text-sm font-bold text-slate-700 mb-1">Codi de sala (6 xifres)</label>
+            <input type="text" id="join-room-code" maxlength="6" inputmode="numeric" required placeholder="Ex: 482910"
+              class="w-full text-center text-2xl font-black tracking-[0.25em] px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
           </div>
 
           <div>
-            <label class="block font-game font-bold uppercase tracking-wider text-xs text-slate-300 mb-1.5">Nom o nickname</label>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Nom i cognoms (o nom + inicial)</label>
             <input type="text" id="join-student-name" maxlength="32" required placeholder="Ex: Marc R."
-              class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border-2 border-slate-700 focus:border-[#00f0ff] text-white font-game font-bold text-lg outline-none transition" />
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 outline-none font-medium" />
           </div>
 
           <div>
-            <label class="block font-game font-bold uppercase tracking-wider text-xs text-slate-300 mb-2">Emblema de jugador</label>
+            <label class="block text-sm font-bold text-slate-700 mb-2">Tria el teu avatar</label>
             <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
           </div>
 
-          <button type="submit" id="btn-join-submit"
-            class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-r from-[#00f0ff] to-sky-500 border-b-[6px] border-sky-800 text-slate-950 font-game font-bold italic text-xl uppercase tracking-wider neon-cyan mt-2">
-            READY? ENTRAR →
+          <button type="submit" id="btn-join-submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-lg py-3.5 rounded-2xl shadow-lg transition mt-2">
+            Entrar a la sala →
           </button>
         </form>
       </div>
     </section>
 
     <!-- VISTA 3: JOC ALUMNE -->
-    <section id="view-student-game" class="hidden animate-fade-in max-w-4xl mx-auto">
-      <!-- HUD Gamificat -->
-      <div class="glass-panel rounded-2xl px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div id="stu-hud-avatar" class="w-11 h-11 rounded-xl bg-slate-900 border-2 border-[#00f0ff]/60 flex items-center justify-center text-2xl">🤖</div>
+    <section id="view-student-game" class="hidden animate-fade-in max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-4 py-3 mb-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="stu-hud-avatar" class="text-2xl">🤖</span>
           <div>
-            <div id="stu-hud-name" class="font-game font-bold text-base text-white leading-tight">Alumne</div>
-            <div id="stu-hud-group" class="font-mono-num text-[11px] text-slate-400">SALA 000000</div>
+            <div id="stu-hud-name" class="font-extrabold text-slate-900 leading-tight">Alumne</div>
+            <div id="stu-hud-group" class="text-xs font-semibold text-slate-500">Sala 000000</div>
           </div>
         </div>
         <div class="flex items-center gap-3">
-          <div id="stu-hud-streak" class="hidden px-3 py-1.5 rounded-xl bg-[#ffb703]/15 border border-[#ffb703]/50 text-[#ffb703] font-game font-bold text-sm">
-            🔥 x0
-          </div>
+          <div id="stu-hud-streak" class="hidden px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold">🔥 0</div>
           <div class="text-right">
-            <div class="font-mono-num text-[10px] uppercase tracking-widest text-[#00f0ff]">XP Total</div>
-            <div id="stu-hud-score" class="font-game font-bold italic text-2xl text-white leading-none">0</div>
+            <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Punts</div>
+            <div id="stu-hud-score" class="text-xl font-black text-indigo-600 leading-none">0</div>
           </div>
         </div>
       </div>
 
-      <!-- Lobby Alumne -->
-      <div id="stu-stage-lobby" class="glass-panel rounded-3xl p-8 sm:p-12 text-center">
-        <div class="w-24 h-24 mx-auto rounded-3xl bg-[#00f0ff]/15 border-2 border-[#00f0ff] flex items-center justify-center text-5xl mb-5 neon-cyan animate-bounce" id="stu-lobby-avatar">🚀</div>
-        <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase mb-2">Dins de l'Arena!</h2>
-        <p class="text-slate-400 font-medium text-base sm:text-lg mb-6">
-          Esperant que el professor Oriol iniciï la ronda 1...
+      <div id="stu-stage-lobby" class="bg-white rounded-3xl shadow-xl border border-slate-200 p-8 sm:p-12 text-center">
+        <div class="text-6xl mb-4 animate-bounce" id="stu-lobby-avatar">🚀</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">T'has unit!</h2>
+        <p class="text-slate-600 font-medium text-lg mb-6">
+          Esperant que el professor Oriol iniciï la partida...
         </p>
-        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono-num font-bold text-sm">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-          SALA <span id="stu-lobby-code" class="font-black"></span>
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 font-bold text-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping"></span>
+          Estàs connectat a la sala <span id="stu-lobby-code" class="font-black"></span>
         </div>
       </div>
 
-      <!-- Pregunta Alumne -->
       <div id="stu-stage-question" class="hidden space-y-4">
-        <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-7">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <span id="stu-q-block" class="font-mono-num text-xs font-bold uppercase px-3 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30">Bloc</span>
-            <span id="stu-q-counter" class="font-mono-num text-xs sm:text-sm font-bold text-slate-400">Pregunta 1/1</span>
+            <span id="stu-q-block" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">Bloc</span>
+            <span id="stu-q-counter" class="text-sm font-extrabold text-slate-500">Pregunta 1/1</span>
           </div>
-          <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden mb-5 border border-white/5">
-            <div id="stu-timer-bar" class="h-full bg-gradient-to-r from-[#00f0ff] to-sky-500 transition-all duration-200" style="width: 100%"></div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mb-5">
+            <div id="stu-timer-bar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 100%"></div>
           </div>
-          <div class="flex items-start justify-between gap-4">
-            <h2 id="stu-q-text" class="text-xl sm:text-2xl md:text-[26px] font-bold text-white leading-snug"></h2>
-            <span id="stu-timer-num" class="flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">20</span>
+          <div class="flex items-center justify-between mb-2">
+            <h2 id="stu-q-text" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug"></h2>
+            <span id="stu-timer-num" class="ml-3 flex-shrink-0 w-12 h-12 rounded-2xl bg-slate-900 text-white font-black text-xl flex items-center justify-center">20</span>
           </div>
-          <div id="stu-paused-banner" class="hidden mt-4 p-3 rounded-xl bg-[#ffb703]/20 border border-[#ffb703]/40 text-[#ffb703] font-game font-bold uppercase text-center text-sm">
+          <div id="stu-paused-banner" class="hidden mt-3 p-3 rounded-xl bg-amber-100 text-amber-800 font-bold text-center text-sm">
             ⏸ Partida en pausa pel professor
           </div>
         </div>
 
-        <div id="stu-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
-        <p class="text-center font-mono-num text-[11px] text-slate-500 hidden sm:block">
-          Dreceres de teclat: <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">1</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">2</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">3</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">4</kbd>
-        </p>
-        <div id="stu-waiting-reveal" class="hidden glass-panel border-[#00f0ff]/40 text-[#00f0ff] rounded-2xl p-4 text-center font-game font-bold uppercase tracking-wide">
-          ✅ Resposta enviada! Esperant resultats...
+        <div id="stu-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"></div>
+        <div id="stu-waiting-reveal" class="hidden bg-indigo-600 text-white rounded-2xl p-4 text-center font-bold shadow-md">
+          ✅ Resposta enviada! Esperant els resultats del professor...
         </div>
       </div>
 
-      <!-- Feedback Alumne -->
-      <div id="stu-stage-feedback" class="hidden animate-pop-in rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2">
+      <div id="stu-stage-feedback" class="hidden animate-pop-in rounded-3xl shadow-xl p-6 sm:p-10 text-center text-white">
         <div id="stu-fb-icon" class="text-6xl mb-3">🎉</div>
-        <div id="stu-fb-tag" class="inline-block font-mono-num text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full mb-2"></div>
-        <h2 id="stu-fb-title" class="font-game font-bold italic text-4xl sm:text-5xl mb-1">Correcte!</h2>
-        <p id="stu-fb-points" class="font-game font-bold text-2xl sm:text-3xl text-white mb-1">+850 XP</p>
-        <p id="stu-fb-rank" class="font-mono-num text-xs sm:text-sm opacity-90 mb-6"></p>
-        <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-4 sm:p-5 text-left max-w-xl mx-auto">
-          <div class="font-mono-num text-[10px] font-bold uppercase tracking-widest text-[#00f0ff] mb-1">Explicació</div>
-          <p id="stu-fb-explanation" class="font-medium text-sm sm:text-base text-slate-200"></p>
+        <h2 id="stu-fb-title" class="text-3xl sm:text-4xl font-black mb-2">Correcte!</h2>
+        <p id="stu-fb-points" class="text-xl font-extrabold mb-1">+850 punts</p>
+        <p id="stu-fb-rank" class="text-sm font-semibold opacity-90 mb-5"></p>
+        <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-4 text-left max-w-xl mx-auto">
+          <div class="text-xs font-extrabold uppercase tracking-wider opacity-80 mb-1">Explicació</div>
+          <p id="stu-fb-explanation" class="font-medium text-sm sm:text-base"></p>
         </div>
       </div>
 
-      <!-- Final Alumne -->
-      <div id="stu-stage-final" class="hidden animate-fade-in glass-panel rounded-3xl p-6 sm:p-10 text-center">
+      <div id="stu-stage-final" class="hidden animate-fade-in bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-10 text-center">
         <div class="text-6xl mb-3">🏆</div>
-        <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase mb-1">Partida finalitzada!</h2>
-        <p id="stu-final-rank" class="font-game font-bold text-2xl text-[#ffb703] mb-1"></p>
-        <p id="stu-final-score" class="font-mono-num text-slate-300 text-sm mb-6"></p>
+        <h2 class="text-3xl font-black text-slate-900 mb-1">Partida finalitzada!</h2>
+        <p id="stu-final-rank" class="text-xl font-extrabold text-indigo-600 mb-2"></p>
+        <p id="stu-final-score" class="text-slate-600 font-semibold mb-6"></p>
         <div id="stu-final-podium" class="max-w-md mx-auto space-y-2 mb-6"></div>
-        <button onclick="app.goHome()" class="btn-3d px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#00f0ff] to-sky-500 border-b-[5px] border-sky-800 text-slate-950 font-game font-bold italic uppercase tracking-wider">
+        <button onclick="app.goHome()" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-md">
           Tornar a l'inici
         </button>
       </div>
     </section>
 
-    <!-- VISTA 4: BACKOFFICE PROFESSOR (operatiu, net i integrat) -->
-    <section id="view-teacher" class="hidden animate-fade-in space-y-5">
+    <!-- VISTA 4: TAULER PROFESSOR -->
+    <section id="view-teacher" class="hidden animate-fade-in space-y-6">
       <!-- Barra superior de pestanyes + estat del banc actiu -->
-      <div class="glass-panel flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-2.5 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex flex-wrap gap-2">
-          <button id="tab-btn-game" onclick="app.switchTeacherTab('game')" class="px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-[#00f0ff] text-slate-950 shadow transition">
+          <button id="tab-btn-game" onclick="app.switchTeacherTab('game')" class="px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition">
             🎮 Crear / Controlar Partida
           </button>
-          <button id="tab-btn-bank" onclick="app.switchTeacherTab('bank')" class="px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+          <button id="tab-btn-bank" onclick="app.switchTeacherTab('bank')" class="px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
             📚 Banc de Preguntes (<span id="bank-count-badge">0</span>)
           </button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span id="active-bank-pill" class="font-mono-num text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+          <span id="active-bank-pill" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600">
             Cap banc actiu
           </span>
-          <button onclick="app.clearOldSessions()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30 transition">
+          <button onclick="app.clearOldSessions()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
             🧹 Tancar / esborrar sala (RGPD)
           </button>
         </div>
       </div>
 
       <!-- PESTANYA 1: CREAR / CONTROLAR PARTIDA -->
-      <div id="teacher-tab-game" class="space-y-5">
+      <div id="teacher-tab-game" class="space-y-6">
 
-        <!-- ASSISTENT DE 2 PASSOS -->
-        <div id="teacher-setup-panel" class="space-y-5">
+        <!-- ASSISTENT DE 2 PASSOS (quan no hi ha sala oberta) -->
+        <div id="teacher-setup-panel" class="space-y-6">
 
-          <!-- PAS 1: SELECCIÓ DE BANC -->
-          <div id="step-1-bank-card" class="glass-panel rounded-2xl p-6 transition border-2 border-[#00f0ff]/40">
+          <!-- PAS 1: SELECCIÓ DE BANC (col·lapsable quan ja hi ha banc actiu) -->
+          <div id="step-1-bank-card" class="bg-white rounded-3xl shadow-md border-2 border-indigo-200 p-6 transition">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-[#00f0ff] text-slate-950 font-game font-bold text-sm flex items-center justify-center">1</span>
+                <span class="w-8 h-8 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center">1</span>
                 <div>
-                  <h2 class="font-game font-bold text-xl text-white">Tria un banc de preguntes</h2>
-                  <p id="step-1-subtitle" class="text-xs text-slate-400">Primer pas obligatori abans de configurar la sala.</p>
+                  <h2 class="text-xl font-extrabold text-slate-900">Tria un banc de preguntes</h2>
+                  <p id="step-1-subtitle" class="text-xs text-slate-500 font-medium">Primer pas obligatori abans de configurar la sala.</p>
                 </div>
               </div>
-              <button id="btn-toggle-bank-picker" onclick="app.toggleBankPicker()" class="hidden px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00f0ff] border border-white/10 font-bold text-xs">
+              <button id="btn-toggle-bank-picker" onclick="app.toggleBankPicker()" class="hidden px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs">
                 Canviar banc
               </button>
             </div>
 
             <!-- Resum compacte quan està col·lapsat -->
-            <div id="active-bank-summary" class="hidden flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 border border-[#00f0ff]/30 rounded-xl p-4">
+            <div id="active-bank-summary" class="hidden flex flex-wrap items-center justify-between gap-3 bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4">
               <div>
-                <div class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">Banc actiu</div>
-                <div id="summary-bank-title" class="font-game font-bold text-lg text-white"></div>
-                <div id="summary-bank-meta" class="font-mono-num text-xs text-slate-400"></div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Banc actiu</div>
+                <div id="summary-bank-title" class="text-base font-black text-slate-900"></div>
+                <div id="summary-bank-meta" class="text-xs font-medium text-slate-600"></div>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button onclick="app.switchTeacherTab('bank')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs">
+                <button onclick="app.switchTeacherTab('bank')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs">
                   Revisar / editar
                 </button>
-                <button onclick="app.clearActiveBank(true)" class="px-3.5 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs">
+                <button onclick="app.clearActiveBank(true)" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs">
                   Descarregar banc
                 </button>
               </div>
             </div>
 
-            <!-- Selector del manifest + alternatives -->
+            <!-- Selector del manifest + alternatives de recuperació -->
             <div id="bank-picker-body" class="space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
-                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Curs</label>
-                  <select id="step1-filter-course" onchange="app.renderStep1PackageSelect()" class="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                  <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">Curs</label>
+                  <select id="step1-filter-course" onchange="app.renderStep1PackageSelect()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm bg-white outline-none focus:border-indigo-600">
                     <option value="ALL">Tots els cursos</option>
                   </select>
                 </div>
                 <div class="md:col-span-2">
-                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet disponible (data/manifest.json)</label>
-                  <select id="step1-package-select" onchange="app.renderStep1PackagePreview()" class="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                  <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">Paquet disponible</label>
+                  <select id="step1-package-select" onchange="app.renderStep1PackagePreview()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm bg-white outline-none focus:border-indigo-600">
                     <option value="">Carregant manifest...</option>
                   </select>
                 </div>
                 <div class="flex items-end gap-2">
-                  <button onclick="app.loadSelectedPackageFromStep1()" class="flex-1 py-2.5 px-4 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-sm transition">
+                  <button onclick="app.loadSelectedPackageFromStep1()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow transition">
                     Carregar banc
                   </button>
-                  <button onclick="app.loadManifestPackages()" title="Recarregar manifest" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700">
+                  <button onclick="app.loadManifestPackages()" title="Recarregar manifest" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
                     🔄
                   </button>
                 </div>
               </div>
 
-              <div id="step1-package-preview" class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 font-mono-num">
+              <div id="step1-package-preview" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3">
                 Selecciona un paquet per veure'n el detall.
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-xs">
-                <span class="text-slate-400">No trobes el paquet al manifest?</span>
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
+                <span class="text-slate-500 font-medium">No trobes el paquet al manifest?</span>
                 <div class="flex flex-wrap gap-2">
-                  <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">
-                    ⬆ Importar JSON
+                  <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
+                    ⬆ Importar JSON/CSV
                     <input type="file" accept=".json,.csv" class="hidden" onchange="app.importQuestionsFile(event)" />
                   </label>
-                  <button onclick="app.openQuestionModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">
+                  <button onclick="app.openQuestionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
                     + Crear pregunta manual
                   </button>
                 </div>
@@ -431,56 +338,54 @@
             </div>
           </div>
 
-          <!-- PAS 2: CONFIGURACIÓ DE SALA -->
-          <div id="step-2-room-card" class="grid grid-cols-1 lg:grid-cols-3 gap-5 opacity-45 pointer-events-none transition">
-            <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
+          <!-- PAS 2: CONFIGURACIÓ DE SALA (bloquejat fins que hi hagi banc actiu) -->
+          <div id="step-2-room-card" class="grid grid-cols-1 lg:grid-cols-3 gap-6 opacity-55 pointer-events-none transition">
+            <div class="lg:col-span-2 bg-white rounded-3xl shadow-md border border-slate-200 p-6">
               <div class="flex items-center gap-3 mb-4">
-                <span class="w-8 h-8 rounded-full bg-slate-700 text-white font-game font-bold text-sm flex items-center justify-center">2</span>
+                <span class="w-8 h-8 rounded-full bg-slate-900 text-white font-black text-sm flex items-center justify-center">2</span>
                 <div>
-                  <h2 class="font-game font-bold text-xl text-white">Configuració de la nova partida</h2>
-                  <p class="text-xs text-slate-400">Activa o desactiva els blocs temàtics del banc actiu.</p>
+                  <h2 class="text-xl font-extrabold text-slate-900">Configuració de la nova partida</h2>
+                  <p class="text-xs text-slate-500 font-medium">Activa o desactiva els blocs temàtics del banc actiu.</p>
                 </div>
               </div>
 
-              <div id="teacher-blocks-checkboxes" class="space-y-2 mb-5">
-                <div class="text-sm text-slate-500 py-4 text-center border border-dashed border-slate-700 rounded-xl">
+              <div id="teacher-blocks-checkboxes" class="space-y-2.5 mb-6">
+                <div class="text-sm text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-2xl">
                   Carrega un banc al Pas 1 per veure'n els blocs.
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-800">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
                 <div>
-                  <label class="block text-xs font-bold text-slate-300 uppercase font-mono-num mb-1.5">Temps per pregunta</label>
-                  <select id="cfg-time-per-q" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                  <label class="block text-sm font-bold text-slate-700 mb-1.5">Temps per pregunta</label>
+                  <select id="cfg-time-per-q" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 font-bold bg-white outline-none focus:border-indigo-600">
                     <option value="15">15 segons (Ràpid)</option>
                     <option value="20" selected>20 segons (Estàndard)</option>
                     <option value="30">30 segons (Tranquil)</option>
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-300 uppercase font-mono-num mb-1.5">Canviar PIN del professor</label>
+                  <label class="block text-sm font-bold text-slate-700 mb-1.5">Canviar PIN del professor</label>
                   <div class="flex gap-2">
-                    <input type="text" id="cfg-new-pin" maxlength="8" placeholder="Ex: 1234" class="flex-1 px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono-num font-bold outline-none focus:border-[#00f0ff]" />
-                    <button onclick="app.saveTeacherPin()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs uppercase">Desar</button>
+                    <input type="text" id="cfg-new-pin" maxlength="8" placeholder="Ex: 1234" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 font-bold outline-none focus:border-indigo-600" />
+                    <button onclick="app.saveTeacherPin()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-sm">Desar</button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div class="glass-panel rounded-2xl p-6 border-[#10b981]/40 flex flex-col justify-between bg-gradient-to-br from-slate-900 to-emerald-950/60">
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-3xl shadow-xl p-6 flex flex-col justify-between">
               <div>
-                <span class="inline-block px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-mono-num text-[10px] font-bold uppercase mb-3">Pas 2 · Obrir Arena</span>
-                <h3 class="font-game font-bold italic text-2xl text-white uppercase mb-2">Crea una nova sala</h3>
-                <p class="text-slate-300 text-sm mb-4">
-                  Es generarà un codi de 6 xifres i un QR perquè l'alumnat s'hi uneixi al moment.
+                <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold mb-3">Pas 2 · Sala</span>
+                <h3 class="text-2xl font-black mb-2">Crea una nova sala</h3>
+                <p class="text-indigo-100 text-sm mb-4">
+                  Es generarà un codi de 6 xifres i un codi QR perquè l'alumnat s'hi uneixi des del mòbil o tauleta.
                 </p>
-                <div class="bg-slate-950/70 border border-white/10 rounded-xl p-3 text-sm font-mono-num mb-4 flex items-center justify-between">
-                  <span class="text-slate-400">Seleccionades:</span>
-                  <span id="cfg-selected-count" class="text-[#ffb703] text-lg font-black">0</span>
+                <div class="bg-white/15 rounded-2xl p-3 text-sm font-bold mb-4">
+                  Preguntes seleccionades: <span id="cfg-selected-count" class="text-yellow-300 text-lg font-black">0</span>
                 </div>
               </div>
-              <button id="btn-create-game" onclick="app.createNewGame()" disabled
-                class="btn-3d w-full py-4 rounded-xl bg-gradient-to-r from-[#10b981] to-teal-500 border-b-[5px] border-emerald-900 text-slate-950 font-game font-bold italic text-lg uppercase tracking-wider">
+              <button id="btn-create-game" onclick="app.createNewGame()" disabled class="w-full py-4 rounded-2xl bg-white text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 font-black text-lg shadow-lg transition transform hover:-translate-y-0.5">
                 🚀 Crear Nova Partida
               </button>
             </div>
@@ -488,68 +393,70 @@
         </div>
 
         <!-- LOBBY PROFESSOR -->
-        <div id="teacher-lobby-panel" class="hidden glass-panel rounded-3xl p-6 sm:p-8">
+        <div id="teacher-lobby-panel" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-            <div class="flex flex-col items-center justify-center bg-slate-950/70 rounded-2xl p-6 border border-slate-800">
-              <div id="lobby-qrcode" class="bg-white p-3 rounded-xl shadow mb-3"></div>
-              <p class="font-mono-num text-[11px] font-bold text-slate-400 uppercase tracking-wider">Escaneja per entrar</p>
+            <div class="flex flex-col items-center justify-center bg-slate-50 rounded-3xl p-6 border border-slate-200">
+              <div id="lobby-qrcode" class="bg-white p-3 rounded-2xl shadow-sm mb-3"></div>
+              <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Escaneja per unir-te</p>
             </div>
             <div class="md:col-span-2 text-center md:text-left">
-              <div class="font-mono-num text-xs font-bold text-[#00f0ff] uppercase tracking-widest mb-1">Codi de la sala</div>
-              <div id="lobby-room-code" class="font-mono-num text-5xl sm:text-7xl font-extrabold tracking-[0.16em] text-white mb-5">000000</div>
+              <div class="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-1">Codi de la sala</div>
+              <div id="lobby-room-code" class="text-6xl sm:text-7xl font-black tracking-[0.15em] text-slate-900 mb-4">000000</div>
               <div class="flex flex-wrap items-center justify-center md:justify-start gap-3">
-                <button onclick="app.startGame()" class="btn-3d px-8 py-4 rounded-2xl bg-gradient-to-r from-[#10b981] to-teal-500 border-b-[5px] border-emerald-900 text-slate-950 font-game font-bold italic text-lg uppercase tracking-wider">
+                <button onclick="app.startGame()" class="px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg shadow-lg transition">
                   ▶ Iniciar Partida
                 </button>
-                <button onclick="app.cancelGame()" class="px-5 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm">
+                <button onclick="app.cancelGame()" class="px-5 py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
                   Cancel·lar
                 </button>
               </div>
             </div>
           </div>
 
-          <div class="mt-8 pt-6 border-t border-slate-800">
-            <h3 class="font-game font-bold text-lg text-white mb-4">Alumnes connectats (<span id="lobby-player-count" class="text-[#00f0ff]">0</span>)</h3>
+          <div class="mt-8 pt-6 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-extrabold text-slate-900">Alumnes connectats (<span id="lobby-player-count">0</span>)</h3>
+            </div>
             <div id="lobby-players-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              <div class="col-span-full text-center text-slate-500 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>
+              <div class="col-span-full text-center text-slate-400 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>
             </div>
           </div>
         </div>
 
-        <!-- CONTROL EN DIRECTE PROFESSOR -->
+        <!-- CONTROL DE PARTIDA EN DIRECTE -->
         <div id="teacher-live-panel" class="hidden space-y-5">
-          <div class="glass-panel rounded-3xl p-6">
+          <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div class="flex items-center gap-2">
-                <span class="px-3 py-1 rounded-lg bg-slate-950 border border-white/10 text-white font-mono-num text-xs font-bold">SALA <span id="live-room-code"></span></span>
-                <span id="live-q-block" class="px-3 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30 font-mono-num text-xs font-bold uppercase">Bloc</span>
+                <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-black">Sala <span id="live-room-code"></span></span>
+                <span id="live-q-block" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Bloc</span>
               </div>
               <div class="flex items-center gap-3">
-                <span id="live-q-counter" class="font-mono-num text-sm font-bold text-slate-300">Pregunta 1/1</span>
-                <span id="live-timer-badge" class="w-12 h-12 rounded-xl bg-slate-950 border-2 border-[#00f0ff] text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">20</span>
+                <span id="live-q-counter" class="font-extrabold text-slate-600">Pregunta 1/1</span>
+                <span id="live-timer-badge" class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-black text-xl flex items-center justify-center shadow">20</span>
               </div>
             </div>
 
-            <h2 id="live-q-text" class="text-2xl sm:text-3xl font-bold text-white mb-6"></h2>
-            <div id="live-options-stats" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-6"></div>
+            <h2 id="live-q-text" class="text-2xl sm:text-3xl font-black text-slate-900 mb-6"></h2>
+            <div id="live-options-stats" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
 
-            <div id="live-explanation-box" class="hidden mb-6 p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-100">
-              <div class="font-mono-num text-[10px] font-bold uppercase tracking-widest text-emerald-300 mb-1">Explicació</div>
-              <p id="live-explanation-text" class="font-medium"></p>
+            <div id="live-explanation-box" class="hidden mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+              <div class="text-xs font-black uppercase tracking-wider text-emerald-700 mb-1">Explicació</div>
+              <p id="live-explanation-text" class="font-semibold"></p>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
-              <div class="font-mono-num text-sm text-slate-300">
-                Respostes: <span id="live-answers-count" class="text-[#00f0ff] text-xl font-black">0</span> / <span id="live-total-players">0</span>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+              <div class="font-bold text-slate-600">
+                Respostes rebudes: <span id="live-answers-count" class="text-indigo-600 text-xl font-black">0</span> / <span id="live-total-players">0</span>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button id="btn-live-pause" onclick="app.togglePauseGame()" class="px-4 py-2.5 rounded-xl bg-[#ffb703] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+                <button id="btn-live-pause" onclick="app.togglePauseGame()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow">
                   ⏸ Pausar
                 </button>
-                <button id="btn-live-reveal" onclick="app.revealResults()" class="px-4 py-2.5 rounded-xl bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
-                  📊 Mostrar resultats
+                <button id="btn-live-reveal" onclick="app.revealResults()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
+                  📊 Mostrar resultats / explicació
                 </button>
-                <button id="btn-live-next" onclick="app.nextQuestion()" class="px-5 py-2.5 rounded-xl bg-[#10b981] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+                <button id="btn-live-next" onclick="app.nextQuestion()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow">
                   ⏭ Següent pregunta
                 </button>
               </div>
@@ -558,34 +465,35 @@
         </div>
 
         <!-- PODI FINAL PROFESSOR -->
-        <div id="teacher-podium-panel" class="hidden glass-panel rounded-3xl p-6 sm:p-8 space-y-8">
+        <div id="teacher-podium-panel" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8 space-y-8">
           <div class="text-center">
-            <span class="font-mono-num text-xs font-bold uppercase tracking-widest text-[#ffb703]">Final de partida · Ranking Arena</span>
-            <h2 class="font-game font-bold italic text-4xl sm:text-5xl text-white uppercase mt-1">🏆 Podi de Campions</h2>
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mb-1">🏆 Podi Final · TecnoQuiz</h2>
+            <p class="text-slate-500 font-medium">IES s'Arenal · Tecnologia i Digitalització</p>
           </div>
-          <div id="teacher-podium-visual" class="flex items-end justify-center gap-3 sm:gap-6 pt-6 pb-2 max-w-2xl mx-auto"></div>
+          <div id="teacher-podium-visual" class="flex items-end justify-center gap-3 sm:gap-6 pt-8 pb-4 max-w-2xl mx-auto"></div>
           <div class="flex flex-wrap justify-center gap-3">
-            <button onclick="app.exportResultsCSV()" class="px-5 py-2.5 rounded-xl bg-[#10b981] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
-              ⬇ Exportar Resultats (CSV)
+            <button onclick="app.exportRankingCSV()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
+              ⬇ Descarregar rànquing (CSV)
             </button>
-            <button onclick="app.exportResultsJSON()" class="px-5 py-2.5 rounded-xl bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+            <button onclick="app.exportResultsJSON()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
               ⬇ Exportar Resultats (JSON)
             </button>
-            <button onclick="app.cancelGame()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-game font-bold uppercase text-xs">
+            <button onclick="app.cancelGame()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-sm shadow">
               🔄 Nova Partida
             </button>
           </div>
-          <div class="overflow-x-auto border border-slate-800 rounded-2xl">
+          <div class="overflow-x-auto border border-slate-200 rounded-2xl">
             <table class="w-full text-left border-collapse text-sm">
-              <thead class="bg-slate-950 text-slate-400 font-mono-num uppercase text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase text-xs font-extrabold">
                 <tr>
                   <th class="p-3.5">Posició</th>
-                  <th class="p-3.5">Alumne</th>
+                  <th class="p-3.5">Jugador</th>
                   <th class="p-3.5">Encerts</th>
-                  <th class="p-3.5 text-right">XP Total</th>
+                  <th class="p-3.5">Precisió</th>
+                  <th class="p-3.5 text-right">Puntuació</th>
                 </tr>
               </thead>
-              <tbody id="teacher-results-tbody" class="divide-y divide-slate-800 font-medium"></tbody>
+              <tbody id="teacher-results-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
             </table>
           </div>
         </div>
@@ -593,41 +501,42 @@
 
       <!-- PESTANYA 2: BANC DE PREGUNTES -->
       <div id="teacher-tab-bank" class="hidden space-y-5">
-        <div class="glass-panel rounded-2xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <!-- Carregador secundari de paquets (amb "Afegir" opcional amagat en modal o selector avançat) -->
+        <div class="bg-indigo-50/80 border border-indigo-200 rounded-3xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1">
             <div>
-              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Curs del repositori</label>
-              <select id="repo-filter-course" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Curs del repositori</label>
+              <select id="repo-filter-course" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
                 <option value="ALL">Tots els cursos</option>
               </select>
             </div>
             <div class="sm:col-span-2">
-              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet (data/manifest.json)</label>
-              <select id="repo-package-select" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Paquet (data/manifest.json)</label>
+              <select id="repo-package-select" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
                 <option value="">Carregant manifest...</option>
               </select>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="repo-load-mode" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+            <select id="repo-load-mode" class="px-3 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
               <option value="replace">Substituir banc</option>
               <option value="append">Barrejar (afegir)</option>
             </select>
-            <button onclick="app.applyRepoPackage()" class="px-4 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+            <button onclick="app.applyRepoPackage()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow">
               ⬇ Carregar
             </button>
-            <button onclick="app.loadManifestPackages()" title="Recarregar manifest.json" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm">
+            <button onclick="app.loadManifestPackages()" title="Recarregar manifest.json" class="px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm">
               🔄
             </button>
           </div>
         </div>
 
-        <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="bank-filter-block" onchange="app.renderQuestionBank()" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 font-semibold text-xs outline-none">
+        <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="bank-filter-block" onchange="app.renderQuestionBank()" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white outline-none">
               <option value="ALL">Tots els blocs</option>
             </select>
-            <select id="bank-filter-diff" onchange="app.renderQuestionBank()" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 font-semibold text-xs outline-none">
+            <select id="bank-filter-diff" onchange="app.renderQuestionBank()" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white outline-none">
               <option value="ALL">Totes les dificultats</option>
               <option value="Fàcil">Fàcil</option>
               <option value="Mitjana">Mitjana</option>
@@ -635,15 +544,19 @@
             </select>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="app.openQuestionModal()" class="px-4 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+            <button onclick="app.openQuestionModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
               + Afegir pregunta
             </button>
-            <label class="cursor-pointer px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">
-              ⬆ Importar JSON
+            <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+              ⬆ Importar JSON/CSV
               <input type="file" accept=".json,.csv" class="hidden" onchange="app.importQuestionsFile(event)" />
             </label>
-            <button onclick="app.exportQuestionsJSON()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">⬇ JSON</button>
-            <button onclick="app.exportQuestionsCSV()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">⬇ CSV</button>
+            <button onclick="app.exportQuestionsJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+              ⬇ JSON
+            </button>
+            <button onclick="app.exportQuestionsCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+              ⬇ CSV
+            </button>
           </div>
         </div>
 
@@ -654,34 +567,33 @@
   </main>
 
   <!-- Modal PIN Professor -->
-  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 animate-pop-in">
-      <h3 class="font-game font-bold text-2xl text-white mb-1">Accés Professor</h3>
-      <p class="text-sm text-slate-400 mb-4">Introdueix el PIN (per defecte: <strong class="text-[#00f0ff] font-mono-num">1234</strong>).</p>
-      <input type="password" id="input-teacher-pin" maxlength="8" placeholder="••••"
-        class="w-full font-mono-num text-center text-2xl font-black tracking-widest px-4 py-3 rounded-2xl bg-slate-950 border-2 border-slate-700 focus:border-[#00f0ff] text-white outline-none mb-4" />
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-pop-in">
+      <h3 class="text-xl font-black text-slate-900 mb-1">Accés Professor</h3>
+      <p class="text-sm text-slate-500 mb-4">Introdueix el PIN (per defecte: <strong class="text-slate-700">1234</strong>).</p>
+      <input type="password" id="input-teacher-pin" maxlength="8" placeholder="••••" class="w-full text-center text-2xl font-black tracking-widest px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 outline-none mb-4" />
       <div class="flex gap-2">
-        <button onclick="app.closeModal('modal-pin')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-sm">Cancel·lar</button>
-        <button onclick="app.verifyTeacherPin()" class="flex-1 py-2.5 rounded-xl bg-[#00f0ff] hover:brightness-110 font-game font-bold uppercase text-slate-950 text-sm">Entrar</button>
+        <button onclick="app.closeModal('modal-pin')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Cancel·lar</button>
+        <button onclick="app.verifyTeacherPin()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white">Entrar</button>
       </div>
     </div>
   </div>
 
   <!-- Modal Afegir/Editar Pregunta -->
-  <div id="modal-question" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 my-8 animate-pop-in">
-      <h3 id="modal-q-title" class="font-game font-bold text-xl text-white mb-4">Nova pregunta</h3>
+  <div id="modal-question" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-6 my-8 animate-pop-in">
+      <h3 id="modal-q-title" class="text-xl font-black text-slate-900 mb-4">Nova pregunta</h3>
       <form id="form-question" class="space-y-3.5">
         <input type="hidden" id="q-edit-id" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Bloc temàtic</label>
-            <input type="text" id="q-edit-block" list="blocks-datalist" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">Bloc temàtic</label>
+            <input type="text" id="q-edit-block" list="blocks-datalist" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm" />
             <datalist id="blocks-datalist"></datalist>
           </div>
           <div>
-            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Dificultat</label>
-            <select id="q-edit-diff" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Dificultat</label>
+            <select id="q-edit-diff" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white">
               <option value="Fàcil">Fàcil</option>
               <option value="Mitjana">Mitjana</option>
               <option value="Difícil">Difícil</option>
@@ -689,31 +601,31 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Enunciat de la pregunta</label>
-          <textarea id="q-edit-text" rows="2" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-medium text-sm"></textarea>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Enunciat de la pregunta</label>
+          <textarea id="q-edit-text" rows="2" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-medium text-sm"></textarea>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-[#ff2a85] mb-1">Opció A (Vermell ▲)</label>
-            <input type="text" id="q-edit-opt0" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+            <label class="block text-xs font-bold text-red-600 mb-1">Opció A (Vermell ▲)</label>
+            <input type="text" id="q-edit-opt0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-sky-400 mb-1">Opció B (Blau ◆)</label>
-            <input type="text" id="q-edit-opt1" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+            <label class="block text-xs font-bold text-blue-600 mb-1">Opció B (Blau ◆)</label>
+            <input type="text" id="q-edit-opt1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#ffb703] mb-1">Opció C (Groc ●)</label>
-            <input type="text" id="q-edit-opt2" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+            <label class="block text-xs font-bold text-amber-600 mb-1">Opció C (Groc ●)</label>
+            <input type="text" id="q-edit-opt2" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#10b981] mb-1">Opció D (Verd ■)</label>
-            <input type="text" id="q-edit-opt3" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+            <label class="block text-xs font-bold text-emerald-600 mb-1">Opció D (Verd ■)</label>
+            <input type="text" id="q-edit-opt3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Resposta correcta</label>
-            <select id="q-edit-correct" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-sm">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Resposta correcta</label>
+            <select id="q-edit-correct" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-bold text-sm bg-white">
               <option value="0">Opció A</option>
               <option value="1">Opció B</option>
               <option value="2">Opció C</option>
@@ -721,20 +633,20 @@
             </select>
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Explicació breu</label>
-            <input type="text" id="q-edit-exp" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">Explicació breu</label>
+            <input type="text" id="q-edit-exp" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-3">
-          <button type="button" onclick="app.closeModal('modal-question')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-sm">Cancel·lar</button>
-          <button type="submit" class="px-5 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 font-game font-bold uppercase text-slate-950 text-sm">Desar pregunta</button>
+          <button type="button" onclick="app.closeModal('modal-question')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-sm">Cancel·lar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white text-sm">Desar pregunta</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Toast de notificació -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 border border-[#00f0ff]/40 text-white font-game font-bold text-sm shadow-2xl"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-2xl"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -744,7 +656,6 @@
       collection, onSnapshot, getDocs
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Configuració Firebase intacta
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDUp3bQL9Ou5epWij6rQ79TKiKiA_vuVes",
       authDomain: "tecnoquiz-40e15.firebaseapp.com",
@@ -755,12 +666,12 @@
       measurementId: "G-6SX6FJP0PJ"
     };
 
-    const AVATARS = ["⚡", "🚀", "🧠", "🛡️", "🔥", "🤖", "⚙️", "🛰️", "🎯", "💎", "🦾", "👾"];
+    const AVATARS = ["🤖", "🚀", "⚡", "🧠", "🛠️", "🎮", "🦾", "💡", "🛰️", "⚙️", "🦊", "🐼"];
     const KAHOOT_STYLES = [
-      { cls: "kahoot-red", shape: "▲", label: "A", bg: "bg-[#ff2a85]" },
-      { cls: "kahoot-blue", shape: "◆", label: "B", bg: "bg-[#0ea5e9]" },
-      { cls: "kahoot-yellow", shape: "●", label: "C", bg: "bg-[#ffb703]" },
-      { cls: "kahoot-green", shape: "■", label: "D", bg: "bg-[#10b981]" }
+      { cls: "kahoot-red", shape: "▲", label: "A", bg: "bg-[#e21b3c]" },
+      { cls: "kahoot-blue", shape: "◆", label: "B", bg: "bg-[#1368ce]" },
+      { cls: "kahoot-yellow", shape: "●", label: "C", bg: "bg-[#d89e00]" },
+      { cls: "kahoot-green", shape: "■", label: "D", bg: "bg-[#26890c]" }
     ];
 
     let db = null;
@@ -793,22 +704,22 @@
         }
 
         useCloud = true;
-        badge.className = "inline-flex items-center gap-1.5 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> En línia`;
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> En línia`;
         await app.loadTeacherConfigAndBank();
       } catch (err) {
         console.warn("Mode local actiu (error connectant a Firebase):", err.message);
         useCloud = false;
         currentUser = { uid: getOrCreateLocalUid() };
-        badge.className = "inline-flex items-center gap-1.5 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span> Mode local`;
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> Mode local`;
       }
     }
 
     const app = {
       teacherPin: "1234",
       questions: [],
-      activeBankMeta: null,
+      activeBankMeta: null, // { id, curs, materia, tema, autor, origen }
       bankPickerExpanded: true,
       manifestPackages: [],
       selectedAvatar: AVATARS[0],
@@ -823,25 +734,12 @@
       studentLastChoice: -1,
       studentLastPoints: 0,
       studentLastCorrect: false,
-      soundOn: true,
-      synth: null,
 
       init() {
         this.renderAvatarPicker();
         this.bindForms();
         this.syncBankUX();
         this.loadManifestPackages();
-
-        // Dreceres de teclat 1-4 a la vista de pregunta de l'alumne
-        window.addEventListener('keydown', (e) => {
-          const stuGameVisible = !document.getElementById('view-student-game').classList.contains('hidden');
-          const stuQVisible = !document.getElementById('stu-stage-question').classList.contains('hidden');
-          if (!stuGameVisible || !stuQVisible || !this.roomData || this.roomData.status !== 'playing') return;
-          if (['1', '2', '3', '4'].includes(e.key)) {
-            this.submitStudentAnswer(Number(e.key) - 1);
-          }
-        });
-
         const params = new URLSearchParams(window.location.search);
         const sala = params.get('sala');
         if (sala && /^\d{6}$/.test(sala)) {
@@ -849,33 +747,6 @@
           this.openStudentJoin();
         }
         initFirebase();
-      },
-
-      // --- So sintetitzat opcional amb Tone.js ---
-      playFx(type) {
-        if (!this.soundOn || typeof Tone === 'undefined') return;
-        try {
-          if (Tone.context.state !== 'running') Tone.start();
-          if (!this.synth) this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
-          if (type === 'click') this.synth.triggerAttackRelease('C5', '32n');
-          if (type === 'correct') {
-            this.synth.triggerAttackRelease('E5', '16n');
-            setTimeout(() => this.synth.triggerAttackRelease('G5', '16n'), 70);
-            setTimeout(() => this.synth.triggerAttackRelease('C6', '8n'), 140);
-          }
-          if (type === 'wrong') {
-            this.synth.triggerAttackRelease('E3', '16n');
-            setTimeout(() => this.synth.triggerAttackRelease('C3', '8n'), 90);
-          }
-          if (type === 'podium') {
-            this.synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '4n');
-          }
-        } catch (_) {}
-      },
-
-      toggleSound() {
-        this.soundOn = !this.soundOn;
-        document.getElementById('btn-sound-toggle').textContent = this.soundOn ? '🔊 ON' : '🔇 OFF';
       },
 
       // --- Normalitzador de preguntes ---
@@ -895,7 +766,7 @@
         })).filter(q => q.text.trim() !== "");
       },
 
-      // --- Sincronització UX del banc actiu i assistent de 2 passos ---
+      // --- Sincronització UX del banc actiu i assitent de 2 passos ---
       syncBankUX() {
         const hasBank = Array.isArray(this.questions) && this.questions.length > 0;
         document.getElementById('bank-count-badge').textContent = this.questions.length;
@@ -911,10 +782,10 @@
 
         if (hasBank) {
           const meta = this.activeBankMeta || { curs: "Personalitzat", tema: "Banc actiu", origen: "Sessió" };
-          pill.className = "font-mono-num text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+          pill.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200";
           pill.textContent = `${meta.curs} · ${meta.tema} (${this.questions.length})`;
 
-          step1Card.className = "glass-panel rounded-2xl p-6 transition border border-slate-700";
+          step1Card.className = "bg-white rounded-3xl shadow-md border border-slate-200 p-6 transition";
           step1Sub.textContent = "Banc carregat. Pots canviar-lo en qualsevol moment.";
           toggleBtn.classList.remove('hidden');
           toggleBtn.textContent = this.bankPickerExpanded ? "Amagar selector" : "Canviar banc";
@@ -925,22 +796,22 @@
 
           pickerBody.classList.toggle('hidden', !this.bankPickerExpanded);
 
-          step2Card.className = "grid grid-cols-1 lg:grid-cols-3 gap-5 transition";
+          step2Card.className = "grid grid-cols-1 lg:grid-cols-3 gap-6 transition";
           btnCreate.disabled = false;
         } else {
-          pill.className = "font-mono-num text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30";
+          pill.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200";
           pill.textContent = "Cap banc actiu";
 
-          step1Card.className = "glass-panel rounded-2xl p-6 transition border-2 border-[#00f0ff]/40";
+          step1Card.className = "bg-white rounded-3xl shadow-md border-2 border-indigo-300 p-6 transition";
           step1Sub.textContent = "Primer pas obligatori: tria un paquet o importa un fitxer.";
           toggleBtn.classList.add('hidden');
           summary.classList.add('hidden');
           pickerBody.classList.remove('hidden');
 
-          step2Card.className = "grid grid-cols-1 lg:grid-cols-3 gap-5 opacity-45 pointer-events-none transition";
+          step2Card.className = "grid grid-cols-1 lg:grid-cols-3 gap-6 opacity-55 pointer-events-none transition";
           btnCreate.disabled = true;
           document.getElementById('teacher-blocks-checkboxes').innerHTML = `
-            <div class="text-sm text-slate-500 py-4 text-center border border-dashed border-slate-700 rounded-xl">
+            <div class="text-sm text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-2xl">
               Carrega un banc al Pas 1 per veure'n els blocs.
             </div>
           `;
@@ -990,7 +861,9 @@
           this.renderStep1PackagePreview();
           return;
         }
-        sel.innerHTML = filtered.map(p => `<option value="${p.fitxer}">${p.curs} · ${p.tema}</option>`).join('');
+        sel.innerHTML = filtered.map(p =>
+          `<option value="${p.fitxer}">${p.curs} · ${p.tema}</option>`
+        ).join('');
         this.renderStep1PackagePreview();
       },
 
@@ -999,12 +872,12 @@
         const box = document.getElementById('step1-package-preview');
         const pkg = this.manifestPackages.find(p => p.fitxer === filePath);
         if (!pkg) {
-          box.textContent = "Selecciona un paquet o importa un fitxer JSON per començar.";
+          box.textContent = "Selecciona un paquet o importa un fitxer JSON/CSV per començar.";
           return;
         }
         const countTxt = pkg.numPreguntes ? ` · ${pkg.numPreguntes} preguntes` : '';
         const resumTxt = pkg.resum ? ` — ${pkg.resum}` : '';
-        box.innerHTML = `<strong class="text-white">${pkg.curs} · ${pkg.materia || 'Tecnologia i Digitalització'}</strong>${countTxt} · Autor: ${pkg.autor || 'TecnoQuiz'}${resumTxt}`;
+        box.innerHTML = `<strong>${pkg.curs} · ${pkg.materia || 'Tecnologia i Digitalització'}</strong>${countTxt} · Autor: ${pkg.autor || 'TecnoQuiz'}${resumTxt}`;
       },
 
       async loadSelectedPackageFromStep1() {
@@ -1051,7 +924,9 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const parsed = await res.json();
           const normalized = this.normalizeQuestionList(parsed);
-          if (normalized.length === 0) return this.toast("El paquet no conté preguntes vàlides.");
+          if (normalized.length === 0) {
+            return this.toast("El paquet no conté preguntes vàlides.");
+          }
           if (mode === 'append') {
             this.questions = [...this.questions, ...normalized];
             this.activeBankMeta = {
@@ -1114,7 +989,6 @@
       closeModal(id) { document.getElementById(id).classList.add('hidden'); },
 
       goHome() {
-        this.playFx('click');
         this.cleanupListeners();
         this.showView('view-home');
       },
@@ -1166,14 +1040,13 @@
         const container = document.getElementById('avatar-picker');
         container.innerHTML = AVATARS.map(av => `
           <button type="button" data-av="${av}"
-            class="av-btn text-2xl p-2 rounded-xl border-2 transition ${av === this.selectedAvatar ? 'border-[#00f0ff] bg-[#00f0ff]/15 scale-105' : 'bg-slate-950/80 border-slate-800 hover:border-slate-600'}">
+            class="av-btn text-2xl p-2 rounded-xl border-2 transition ${av === this.selectedAvatar ? 'border-indigo-600 bg-indigo-50 scale-105' : 'border-slate-200 hover:bg-slate-50'}">
             ${av}
           </button>
         `).join('');
         container.querySelectorAll('.av-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             this.selectedAvatar = btn.dataset.av;
-            this.playFx('click');
             this.renderAvatarPicker();
           });
         });
@@ -1191,7 +1064,6 @@
       },
 
       openTeacherPinModal() {
-        this.playFx('click');
         document.getElementById('input-teacher-pin').value = '';
         this.openModal('modal-pin');
         setTimeout(() => document.getElementById('input-teacher-pin').focus(), 100);
@@ -1200,14 +1072,12 @@
       verifyTeacherPin() {
         const pin = document.getElementById('input-teacher-pin').value.trim();
         if (pin === this.teacherPin) {
-          this.playFx('click');
           this.closeModal('modal-pin');
           this.showView('view-teacher');
           document.getElementById('cfg-new-pin').value = this.teacherPin;
           this.switchTeacherTab('game');
           this.syncBankUX();
         } else {
-          this.playFx('wrong');
           this.toast("PIN incorrecte (per defecte: 1234)");
         }
       },
@@ -1225,11 +1095,11 @@
         document.getElementById('teacher-tab-game').classList.toggle('hidden', !isGame);
         document.getElementById('teacher-tab-bank').classList.toggle('hidden', isGame);
         document.getElementById('tab-btn-game').className = isGame
-          ? "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-[#00f0ff] text-slate-950 shadow transition"
-          : "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+          ? "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition"
+          : "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
         document.getElementById('tab-btn-bank').className = !isGame
-          ? "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-[#00f0ff] text-slate-950 shadow transition"
-          : "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+          ? "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-indigo-600 text-white shadow-sm transition"
+          : "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
       },
 
       getUniqueBlocks() {
@@ -1240,19 +1110,23 @@
         const container = document.getElementById('teacher-blocks-checkboxes');
         const blocks = this.getUniqueBlocks();
         if (blocks.length === 0) {
-          container.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center border border-dashed border-slate-700 rounded-xl">Carrega un banc al Pas 1 per veure'n els blocs.</div>`;
+          container.innerHTML = `
+            <div class="text-sm text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-2xl">
+              Carrega un banc al Pas 1 per veure'n els blocs.
+            </div>
+          `;
           document.getElementById('cfg-selected-count').textContent = "0";
           return;
         }
         container.innerHTML = blocks.map(b => {
           const count = this.questions.filter(q => q.block === b).length;
           return `
-            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-600 cursor-pointer">
+            <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
               <div class="flex items-center gap-3">
-                <input type="checkbox" class="block-chk w-5 h-5 accent-[#00f0ff] rounded" value="${b}" checked onchange="app.updateSelectedCount()" />
-                <span class="font-semibold text-white text-sm">${b}</span>
+                <input type="checkbox" class="block-chk w-5 h-5 accent-indigo-600 rounded" value="${b}" checked onchange="app.updateSelectedCount()" />
+                <span class="font-bold text-slate-800 text-sm">${b}</span>
               </div>
-              <span class="font-mono-num text-xs font-bold px-2.5 py-0.5 rounded bg-[#00f0ff]/15 text-[#00f0ff]">${count} preg.</span>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">${count} preg.</span>
             </label>
           `;
         }).join('');
@@ -1272,17 +1146,27 @@
       },
 
       async createNewGame() {
-        if (this.questions.length === 0) return this.toast("Primer has de triar o importar un banc de preguntes!");
+        if (this.questions.length === 0) {
+          return this.toast("Primer has de triar o importar un banc de preguntes!");
+        }
         const activeBlocks = [...document.querySelectorAll('.block-chk:checked')].map(el => el.value);
         const selectedQuestions = this.questions.filter(q => activeBlocks.includes(q.block));
-        if (selectedQuestions.length === 0) return this.toast("Selecciona almenys un bloc amb preguntes!");
+        if (selectedQuestions.length === 0) {
+          return this.toast("Selecciona almenys un bloc amb preguntes!");
+        }
         const timePerQ = parseInt(document.getElementById('cfg-time-per-q').value, 10) || 20;
         const code = String(Math.floor(100000 + Math.random() * 900000));
 
         this.roomCode = code;
         this.roomData = {
-          code, status: 'lobby', paused: false, timePerQ, qIndex: 0, questionStartAt: 0,
-          questions: selectedQuestions, createdAt: Date.now()
+          code,
+          status: 'lobby',
+          paused: false,
+          timePerQ,
+          qIndex: 0,
+          questionStartAt: 0,
+          questions: selectedQuestions,
+          createdAt: Date.now()
         };
         this.players = [];
 
@@ -1304,7 +1188,6 @@
 
         this.renderLobbyPlayers();
         this.showTeacherPanel('teacher-lobby-panel');
-        this.playFx('click');
         this.toast(`Sala ${code} creada!`);
       },
 
@@ -1327,13 +1210,15 @@
         document.getElementById('lobby-player-count').textContent = this.players.length;
         const container = document.getElementById('lobby-players-list');
         if (this.players.length === 0) {
-          container.innerHTML = `<div class="col-span-full text-center text-slate-500 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>`;
+          container.innerHTML = `<div class="col-span-full text-center text-slate-400 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>`;
           return;
         }
         container.innerHTML = this.players.map(p => `
-          <div class="animate-pop-in bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center gap-2.5">
+          <div class="animate-pop-in bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center gap-2.5">
             <span class="text-2xl">${p.avatar || '🤖'}</span>
-            <div class="min-w-0 font-game font-bold text-white text-sm truncate">${p.name}</div>
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-900 text-sm truncate">${p.name}</div>
+            </div>
           </div>
         `).join('');
       },
@@ -1346,10 +1231,12 @@
         this.roomData.questionStartAt = Date.now();
         if (useCloud) {
           await updateDoc(this.roomDoc(this.roomCode), {
-            status: 'playing', qIndex: 0, paused: false, questionStartAt: this.roomData.questionStartAt
+            status: 'playing',
+            qIndex: 0,
+            paused: false,
+            questionStartAt: this.roomData.questionStartAt
           });
         }
-        this.playFx('click');
         this.showTeacherPanel('teacher-live-panel');
         this.renderTeacherLiveQuestion();
       },
@@ -1390,17 +1277,19 @@
           const st = KAHOOT_STYLES[idx];
           const pct = totalAnswered > 0 ? Math.round((counts[idx] / totalAnswered) * 100) : 0;
           const isCorrect = idx === q.correct;
-          const highlight = isReveal ? (isCorrect ? 'ring-4 ring-emerald-400' : 'opacity-45') : '';
+          const borderHighlight = isReveal
+            ? (isCorrect ? 'ring-4 ring-emerald-400 scale-[1.01]' : 'opacity-60')
+            : '';
           return `
-            <div class="rounded-2xl p-4 text-white shadow-md transition ${st.bg} ${highlight}">
-              <div class="flex items-center justify-between gap-2">
+            <div class="relative overflow-hidden rounded-2xl p-4 text-white shadow-md transition ${st.bg} ${borderHighlight}">
+              <div class="relative z-10 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
-                  <span class="font-game font-bold text-xl opacity-90">${st.shape}</span>
+                  <span class="text-xl font-black opacity-90">${st.shape}</span>
                   <span class="font-bold text-base sm:text-lg">${opt}</span>
                 </div>
-                ${isReveal ? `<span class="font-mono-num font-black text-base">${isCorrect ? '✅ ' : ''}${counts[idx]} (${pct}%)</span>` : ''}
+                ${isReveal ? `<span class="font-black text-lg">${isCorrect ? '✅ ' : ''}${counts[idx]} (${pct}%)</span>` : ''}
               </div>
-              ${isReveal ? `<div class="mt-2 w-full h-2 bg-black/25 rounded-full overflow-hidden"><div class="h-full bg-white rounded-full transition-all duration-500" style="width:${pct}%"></div></div>` : ''}
+              ${isReveal ? `<div class="mt-2 w-full h-2 bg-black/20 rounded-full overflow-hidden"><div class="h-full bg-white rounded-full transition-all duration-500" style="width:${pct}%"></div></div>` : ''}
             </div>
           `;
         }).join('');
@@ -1450,7 +1339,10 @@
         this.roomData.questionStartAt = Date.now();
         if (useCloud) {
           await updateDoc(this.roomDoc(this.roomCode), {
-            qIndex: nextIdx, status: 'playing', paused: false, questionStartAt: this.roomData.questionStartAt
+            qIndex: nextIdx,
+            status: 'playing',
+            paused: false,
+            questionStartAt: this.roomData.questionStartAt
           });
         }
         this.renderTeacherLiveQuestion();
@@ -1462,29 +1354,98 @@
         if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { status: 'finished' });
         this.showTeacherPanel('teacher-podium-panel');
         this.renderTeacherPodium();
-        this.playFx('podium');
         if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
       },
 
+      getRankedPlayers() {
+        return [...this.players].sort((a, b) => {
+          const scoreDiff = (b.score || 0) - (a.score || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          const correctDiff = (b.correctCount || 0) - (a.correctCount || 0);
+          if (correctDiff !== 0) return correctDiff;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ca');
+        });
+      },
+
+      escapeCSV(value) {
+        const str = String(value ?? '');
+        return `"${str.replace(/"/g, '""')}"`;
+      },
+
+      exportRankingCSV() {
+        const ranked = this.getRankedPlayers();
+        if (ranked.length === 0) {
+          return this.toast("No hi ha jugadors per exportar.");
+        }
+
+        const totalQ = this.roomData?.questions?.length || 0;
+        const room = this.roomCode || 'sessio';
+        const bankTitle = this.activeBankMeta
+          ? `${this.activeBankMeta.curs || ''} - ${this.activeBankMeta.tema || ''}`.trim()
+          : 'Banc actiu';
+
+        const headers = [
+          "Posicio",
+          "Jugador",
+          "Avatar",
+          "Encerts",
+          "Total_Preguntes",
+          "Precisio_pct",
+          "Puntuacio",
+          "Sala",
+          "Banc"
+        ];
+
+        const lines = [headers.map(h => this.escapeCSV(h)).join(';')];
+
+        ranked.forEach((p, idx) => {
+          const correct = p.correctCount || 0;
+          const accuracy = totalQ > 0 ? Math.round((correct / totalQ) * 100) : 0;
+          lines.push([
+            idx + 1,
+            p.name || 'Anònim',
+            p.avatar || '',
+            correct,
+            totalQ,
+            accuracy,
+            p.score || 0,
+            room,
+            bankTitle
+          ].map(v => this.escapeCSV(v)).join(';'));
+        });
+
+        const csvContent = '\uFEFF' + lines.join('\r\n');
+        const stamp = new Date().toISOString().slice(0, 10);
+        this.downloadFile(`tecnoquiz_ranquing_${room}_${stamp}.csv`, csvContent, 'text/csv;charset=utf-8;');
+        this.toast("Rànquing CSV descarregat!");
+      },
+
       renderTeacherPodium() {
-        const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const sorted = this.getRankedPlayers();
+        const totalQ = this.roomData?.questions?.length || 0;
         const p1 = sorted[0], p2 = sorted[1], p3 = sorted[2];
         const podiumHtml = [
-          p2 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p2.avatar}</div><div class="font-game font-bold text-white truncate">${p2.name}</div><div class="font-mono-num text-xs text-slate-300 mb-2">${p2.score || 0} XP</div><div class="h-28 rounded-t-2xl bg-gradient-to-b from-slate-300/30 to-slate-900 border-t-4 border-slate-300 flex items-center justify-center font-game font-bold text-3xl text-slate-200">#2</div></div>` : '',
-          p1 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-5xl mb-1">👑</div><div class="text-4xl mb-1">${p1.avatar}</div><div class="font-game font-bold text-lg text-white truncate">${p1.name}</div><div class="font-mono-num text-sm font-bold text-[#ffb703] mb-2">${p1.score || 0} XP</div><div class="h-44 rounded-t-2xl bg-gradient-to-b from-[#ffb703]/35 to-slate-900 border-t-4 border-[#ffb703] flex items-center justify-center font-game font-bold italic text-4xl text-[#ffb703] neon-amber">#1</div></div>` : '',
-          p3 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p3.avatar}</div><div class="font-game font-bold text-white truncate">${p3.name}</div><div class="font-mono-num text-xs text-orange-300 mb-2">${p3.score || 0} XP</div><div class="h-20 rounded-t-2xl bg-gradient-to-b from-orange-500/30 to-slate-900 border-t-4 border-orange-400 flex items-center justify-center font-game font-bold text-3xl text-orange-300">#3</div></div>` : ''
+          p2 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p2.avatar}</div><div class="font-extrabold text-slate-900 truncate">${p2.name}</div><div class="text-xs font-bold text-slate-500 mb-2">${p2.score || 0} pts</div><div class="h-28 rounded-t-2xl bg-gradient-to-t from-slate-300 to-slate-200 flex items-center justify-center text-3xl font-black text-slate-700 shadow-inner">2</div></div>` : '',
+          p1 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-5xl mb-1">👑</div><div class="text-4xl mb-1">${p1.avatar}</div><div class="font-black text-lg text-slate-900 truncate">${p1.name}</div><div class="text-sm font-black text-indigo-600 mb-2">${p1.score || 0} pts</div><div class="h-40 rounded-t-2xl bg-gradient-to-t from-amber-500 to-yellow-300 flex items-center justify-center text-4xl font-black text-amber-950 shadow-lg">1</div></div>` : '',
+          p3 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p3.avatar}</div><div class="font-extrabold text-slate-900 truncate">${p3.name}</div><div class="text-xs font-bold text-slate-500 mb-2">${p3.score || 0} pts</div><div class="h-20 rounded-t-2xl bg-gradient-to-t from-orange-400 to-orange-200 flex items-center justify-center text-3xl font-black text-orange-900 shadow-inner">3</div></div>` : ''
         ].join('');
-        document.getElementById('teacher-podium-visual').innerHTML = podiumHtml || `<p class="text-slate-500">Sense participants</p>`;
+        document.getElementById('teacher-podium-visual').innerHTML = podiumHtml || `<p class="text-slate-400">Sense participants</p>`;
 
         const tbody = document.getElementById('teacher-results-tbody');
-        tbody.innerHTML = sorted.map((p, i) => `
-          <tr class="hover:bg-slate-800/40">
-            <td class="p-3.5 font-mono-num font-bold text-slate-400">#${i + 1}</td>
-            <td class="p-3.5 font-bold text-white">${p.avatar || '🤖'} ${p.name}</td>
-            <td class="p-3.5 font-mono-num text-emerald-300 font-bold">${p.correctCount || 0} / ${this.roomData.questions.length}</td>
-            <td class="p-3.5 text-right font-mono-num font-black text-[#00f0ff]">${p.score || 0}</td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = sorted.map((p, i) => {
+          const correct = p.correctCount || 0;
+          const pct = totalQ > 0 ? Math.round((correct / totalQ) * 100) : 0;
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3.5 font-black text-slate-700">${medal}</td>
+              <td class="p-3.5 font-bold text-slate-900">${p.avatar || '🤖'} ${p.name}</td>
+              <td class="p-3.5 text-emerald-700 font-bold">${correct} / ${totalQ}</td>
+              <td class="p-3.5 text-slate-600 font-bold">${pct}%</td>
+              <td class="p-3.5 text-right font-black text-indigo-600">${p.score || 0}</td>
+            </tr>
+          `;
+        }).join('');
       },
 
       cancelGame() {
@@ -1509,10 +1470,7 @@
         }
       },
 
-      openStudentJoin() {
-        this.playFx('click');
-        this.showView('view-student-join');
-      },
+      openStudentJoin() { this.showView('view-student-join'); },
 
       async handleStudentJoin() {
         const code = document.getElementById('join-room-code').value.trim();
@@ -1531,10 +1489,9 @@
 
         document.getElementById('stu-hud-avatar').textContent = this.student.avatar;
         document.getElementById('stu-hud-name').textContent = this.student.name;
-        document.getElementById('stu-hud-group').textContent = `SALA ${code}`;
+        document.getElementById('stu-hud-group').textContent = `Sala ${code}`;
         document.getElementById('stu-lobby-avatar').textContent = this.student.avatar;
         document.getElementById('stu-lobby-code').textContent = code;
-        this.playFx('click');
         this.showView('view-student-game');
         this.showStudentStage('stu-stage-lobby');
         this.subscribeRoomAsStudent(code);
@@ -1570,7 +1527,7 @@
         const q = this.roomData.questions[qIdx];
         this.showStudentStage('stu-stage-question');
         document.getElementById('stu-q-block').textContent = q.block;
-        document.getElementById('stu-q-counter').textContent = `Ronda ${qIdx + 1}/${this.roomData.questions.length}`;
+        document.getElementById('stu-q-counter').textContent = `Pregunta ${qIdx + 1}/${this.roomData.questions.length}`;
         document.getElementById('stu-q-text').textContent = q.text;
         document.getElementById('stu-paused-banner').classList.toggle('hidden', !this.roomData.paused);
 
@@ -1583,8 +1540,8 @@
           return `
             <button type="button" ${alreadyAnswered || this.roomData.paused ? 'disabled' : ''}
               onclick="app.submitStudentAnswer(${idx})"
-              class="btn-3d ${st.cls} text-white rounded-2xl p-5 sm:p-6 text-left shadow-xl flex items-center gap-4 min-h-[84px]">
-              <span class="w-10 h-10 rounded-xl bg-black/25 flex items-center justify-center font-game font-bold text-xl flex-shrink-0">${st.shape}</span>
+              class="kahoot-btn ${st.cls} text-white rounded-2xl p-5 sm:p-6 text-left shadow-lg flex items-center gap-4 transition min-h-[82px]">
+              <span class="text-2xl sm:text-3xl font-black opacity-90 flex-shrink-0">${st.shape}</span>
               <span class="font-bold text-base sm:text-lg leading-snug">${opt}</span>
             </button>
           `;
@@ -1603,13 +1560,7 @@
           num.textContent = Math.ceil(rem);
           const pct = (rem / this.roomData.timePerQ) * 100;
           bar.style.width = `${pct}%`;
-          if (pct < 25) {
-            bar.className = "h-full bg-gradient-to-r from-[#ff2a85] to-orange-500 transition-all duration-200";
-            num.className = "flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#ff2a85] text-[#ff2a85] animate-pulse font-game font-bold text-2xl flex items-center justify-center";
-          } else {
-            bar.className = "h-full bg-gradient-to-r from-[#00f0ff] to-sky-500 transition-all duration-200";
-            num.className = "flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center";
-          }
+          bar.className = `h-full transition-all duration-200 ${pct < 25 ? 'bg-rose-600' : pct < 50 ? 'bg-amber-500' : 'bg-indigo-600'}`;
         }, 200);
       },
 
@@ -1638,17 +1589,15 @@
         this.studentLastCorrect = isCorrect;
         this.student.answers[qIdx] = { choice, isCorrect, pts };
 
-        document.getElementById('stu-hud-score').textContent = this.student.score.toLocaleString('ca-ES');
+        document.getElementById('stu-hud-score').textContent = this.student.score;
         const streakEl = document.getElementById('stu-hud-streak');
-        if (this.student.streak >= 1) {
-          streakEl.textContent = this.student.streak >= 2 ? `🔥 x${this.student.streak} ON FIRE` : `⚡ x1`;
+        if (this.student.streak > 1) {
+          streakEl.textContent = `🔥 ${this.student.streak}`;
           streakEl.classList.remove('hidden');
-          streakEl.classList.toggle('animate-fire', this.student.streak >= 2);
         } else {
           streakEl.classList.add('hidden');
         }
 
-        this.playFx('click');
         document.querySelectorAll('#stu-options-grid button').forEach(b => b.disabled = true);
         document.getElementById('stu-waiting-reveal').classList.remove('hidden');
 
@@ -1659,33 +1608,18 @@
         const qIdx = this.roomData.qIndex;
         const q = this.roomData.questions[qIdx];
         const card = document.getElementById('stu-stage-feedback');
-        const tag = document.getElementById('stu-fb-tag');
         const answered = this.studentAnsweredQIndex === qIdx;
         const ok = answered && this.studentLastCorrect;
 
-        if (ok) {
-          card.className = "animate-pop-in rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2 border-[#10b981] bg-gradient-to-b from-emerald-950/95 to-slate-950/95";
-          tag.className = "inline-block font-mono-num text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 mb-2";
-          tag.textContent = this.student.streak >= 2 ? `ON FIRE · COMBO x${this.student.streak}` : "RESPOSTA CORRECTA";
-          this.playFx('correct');
-          if (this.student.streak >= 2 && typeof confetti === 'function') {
-            confetti({ particleCount: 65, spread: 65, origin: { y: 0.7 } });
-          }
-        } else {
-          card.className = "animate-shake rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2 border-[#ff2a85] bg-gradient-to-b from-rose-950/95 to-slate-950/95";
-          tag.className = "inline-block font-mono-num text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 mb-2";
-          tag.textContent = answered ? "COMBO TRENCAT" : "TEMPS ESGOTAT";
-          this.playFx('wrong');
-        }
-
-        document.getElementById('stu-fb-icon').textContent = ok ? (this.student.streak >= 2 ? '🔥' : '⚡') : (answered ? '💥' : '⏰');
+        card.className = `animate-pop-in rounded-3xl shadow-xl p-6 sm:p-10 text-center text-white ${ok ? 'bg-emerald-600' : 'bg-rose-600'}`;
+        document.getElementById('stu-fb-icon').textContent = ok ? '🎉' : (answered ? '😢' : '⏰');
         document.getElementById('stu-fb-title').textContent = ok ? 'Correcte!' : (answered ? 'Incorrecte' : 'Temps esgotat');
-        document.getElementById('stu-fb-points').textContent = ok ? `+${this.studentLastPoints} XP` : '+0 XP';
+        document.getElementById('stu-fb-points').textContent = ok ? `+${this.studentLastPoints} punts` : '+0 punts';
         document.getElementById('stu-fb-explanation').textContent = q.explanation;
 
         const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
         const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
-        document.getElementById('stu-fb-rank').textContent = rank > 0 ? `Posició actual: #${rank} de ${sorted.length}` : '';
+        document.getElementById('stu-fb-rank').textContent = rank > 0 ? `Posició actual: ${rank}n de ${sorted.length}` : '';
         this.showStudentStage('stu-stage-feedback');
       },
 
@@ -1693,16 +1627,15 @@
         const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
         const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
         document.getElementById('stu-final-rank').textContent = `Has quedat en ${rank}a posició!`;
-        document.getElementById('stu-final-score').textContent = `XP Total: ${this.student.score.toLocaleString('ca-ES')} · ${this.student.correctCount} encerts`;
+        document.getElementById('stu-final-score').textContent = `Puntuació total: ${this.student.score} punts · ${this.student.correctCount} encerts`;
         document.getElementById('stu-final-podium').innerHTML = sorted.slice(0, 3).map((p, i) => `
-          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-            <span class="font-game font-bold text-white">${['🥇','🥈','🥉'][i]} ${p.avatar || ''} ${p.name}</span>
-            <span class="font-mono-num font-bold text-[#00f0ff]">${p.score || 0} XP</span>
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <span class="font-extrabold text-slate-900">${['🥇','🥈','🥉'][i]} ${p.avatar || ''} ${p.name}</span>
+            <span class="font-black text-indigo-600">${p.score || 0} pts</span>
           </div>
         `).join('');
         this.showStudentStage('stu-stage-final');
-        this.playFx('podium');
-        if (rank <= 3 && typeof confetti === 'function') confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+        if (rank <= 3 && typeof confetti === 'function') confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
       },
 
       populateBankFilters() {
@@ -1725,27 +1658,27 @@
         const list = document.getElementById('bank-list');
         if (this.questions.length === 0) {
           list.innerHTML = `
-            <div class="glass-panel rounded-2xl border border-dashed border-slate-700 p-10 text-center space-y-2">
+            <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center space-y-2">
               <div class="text-4xl">📚</div>
-              <h3 class="font-game font-bold text-lg text-white">Cap banc de preguntes actiu</h3>
-              <p class="text-sm text-slate-400">Carrega un paquet del manifest a dalt, importa un fitxer JSON o crea una pregunta manual.</p>
+              <h3 class="text-lg font-extrabold text-slate-800">Cap banc de preguntes actiu</h3>
+              <p class="text-sm text-slate-500">Carrega un paquet del manifest a dalt, importa un fitxer JSON/CSV o crea una pregunta manual.</p>
             </div>
           `;
           return;
         }
         list.innerHTML = filtered.map((q, i) => `
-          <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono-num text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#00f0ff]/15 text-[#00f0ff]">${q.block}</span>
-                <span class="font-mono-num text-[11px] font-bold px-2.5 py-0.5 rounded bg-slate-800 text-slate-300">${q.difficulty || 'Mitjana'}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${q.block}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${q.difficulty || 'Mitjana'}</span>
               </div>
-              <h4 class="font-bold text-white">${i + 1}. ${q.text}</h4>
-              <p class="font-mono-num text-xs text-emerald-300">✅ Correcta: ${q.options[q.correct]}</p>
+              <h4 class="font-extrabold text-slate-900">${i + 1}. ${q.text}</h4>
+              <p class="text-xs text-emerald-700 font-semibold">✅ Correcta: ${q.options[q.correct]}</p>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
-              <button onclick="app.openQuestionModal('${q.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">Editar</button>
-              <button onclick="app.deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs">Eliminar</button>
+              <button onclick="app.openQuestionModal('${q.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Editar</button>
+              <button onclick="app.deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">Eliminar</button>
             </div>
           </div>
         `).join('');
