@@ -342,6 +342,12 @@
                   </select>
                 </div>
                 <div>
+                  <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">Matèria</label>
+                  <select id="step1-filter-subject" onchange="app.renderStep1PackageSelect()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm bg-white outline-none focus:border-indigo-600">
+                    <option value="ALL">Totes les matèries</option>
+                  </select>
+                </div>
+                <div>
                   <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">Professor</label>
                   <select id="step1-filter-teacher" onchange="app.renderStep1PackageSelect()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm bg-white outline-none focus:border-indigo-600">
                     <option value="ALL">Tots els professors</option>
@@ -353,7 +359,7 @@
                     <option value="">Carregant manifest...</option>
                   </select>
                 </div>
-                <div class="md:col-span-2 flex items-end gap-2">
+                <div class="flex items-end gap-2">
                   <button onclick="app.loadSelectedPackageFromStep1()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow transition">
                     Carregar banc
                   </button>
@@ -392,14 +398,12 @@
                 <span class="w-8 h-8 rounded-full bg-slate-900 text-white font-black text-sm flex items-center justify-center">2</span>
                 <div>
                   <h2 class="text-xl font-extrabold text-slate-900">Configuració de la nova partida</h2>
-                  <p class="text-xs text-slate-500 font-medium">Activa o desactiva els blocs temàtics del banc actiu.</p>
+                  <p class="text-xs text-slate-500 font-medium">Revisa el temps per pregunta i crea la sala amb tot el banc actiu.</p>
                 </div>
               </div>
 
-              <div id="teacher-blocks-checkboxes" class="space-y-2.5 mb-6">
-                <div class="text-sm text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-2xl">
-                  Carrega un banc al Pas 1 per veure'n els blocs.
-                </div>
+              <div id="step2-bank-overview" class="mb-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm text-slate-600">
+                Carrega un banc al Pas 1 per preparar la partida.
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
@@ -560,11 +564,17 @@
       <div id="teacher-tab-bank" class="hidden space-y-5">
         <!-- Carregador secundari de paquets (amb "Afegir" opcional amagat en modal o selector avançat) -->
         <div class="bg-indigo-50/80 border border-indigo-200 rounded-3xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 flex-1">
             <div>
               <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Curs</label>
               <select id="repo-filter-course" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
                 <option value="ALL">Tots els cursos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Matèria</label>
+              <select id="repo-filter-subject" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
+                <option value="ALL">Totes les matèries</option>
               </select>
             </div>
             <div>
@@ -596,9 +606,6 @@
 
         <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-3">
-            <select id="bank-filter-block" onchange="app.renderQuestionBank()" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white outline-none">
-              <option value="ALL">Tots els blocs</option>
-            </select>
             <select id="bank-filter-diff" onchange="app.renderQuestionBank()" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm bg-white outline-none">
               <option value="ALL">Totes les dificultats</option>
               <option value="Fàcil">Fàcil</option>
@@ -650,9 +657,9 @@
         <input type="hidden" id="q-edit-id" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Bloc temàtic</label>
-            <input type="text" id="q-edit-block" list="blocks-datalist" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm" />
-            <datalist id="blocks-datalist"></datalist>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Matèria</label>
+            <input type="text" id="q-edit-materia" list="subjects-datalist" required placeholder="Ex: Tecnologia i Digitalització" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-semibold text-sm" />
+            <datalist id="subjects-datalist"></datalist>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Dificultat</label>
@@ -829,14 +836,15 @@
           : (Array.isArray(parsed?.preguntes) ? parsed.preguntes : []);
         const meta = typeof fallbackMeta === 'string' ? { tema: fallbackMeta } : (fallbackMeta || {});
         const defaultCourse = parsed?.curs || meta.curs || "General";
-        const defaultTheme = parsed?.tematica || parsed?.tema || meta.tema || "General";
+        const defaultSubject = parsed?.materia || meta.materia || "Tecnologia i Digitalització";
+        const defaultTheme = parsed?.tema || parsed?.tematica || meta.tema || "General";
         const defaultTeacher = parsed?.professor || meta.professor || "Docent";
 
         return rawList.map((q, idx) => {
           const course = q.curs || q.course || defaultCourse;
-          const theme = q.tematica || q.tema || q.theme || defaultTheme;
+          const subject = q.materia || q.subject || defaultSubject;
+          const theme = q.tema || q.tematica || q.theme || defaultTheme;
           const teacher = q.professor || q.teacher || defaultTeacher;
-          const block = q.block || q.bloc || theme;
           const rawCorrect = q.correct ?? q.correcta;
           let correctIdx = 0;
           if (typeof rawCorrect === 'string') {
@@ -848,9 +856,9 @@
           return {
             id: q.id || `q_${Date.now()}_${idx}`,
             curs: course,
-            tematica: theme,
+            materia: subject,
+            tema: theme,
             professor: teacher,
-            block,
             difficulty: q.difficulty || q.dificultat || "Mitjana",
             text: q.text || q.pregunta || "",
             options: Array.isArray(q.options) ? q.options : (Array.isArray(q.opcions) ? q.opcions : ["", "", "", ""]),
@@ -904,11 +912,7 @@
 
           step2Card.className = "grid grid-cols-1 lg:grid-cols-3 gap-6 opacity-55 pointer-events-none transition";
           btnCreate.disabled = true;
-          document.getElementById('teacher-blocks-checkboxes').innerHTML = `
-            <div class="text-sm text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-2xl">
-              Carrega un banc al Pas 1 per veure'n els blocs.
-            </div>
-          `;
+          document.getElementById('step2-bank-overview').innerHTML = `Carrega un banc al Pas 1 per preparar la partida.`;
           document.getElementById('cfg-selected-count').textContent = "0";
         }
 
@@ -932,10 +936,17 @@
           const data = await res.json();
           this.manifestPackages = Array.isArray(data.paquets) ? data.paquets : [];
           const courses = [...new Set(this.manifestPackages.map(p => p.curs).filter(Boolean))];
+          const subjects = [...new Set(this.manifestPackages.map(p => p.materia).filter(Boolean))];
           const teachers = [...new Set(this.manifestPackages.map(p => p.professor).filter(Boolean))];
           courseSelects.forEach(sel => {
             sel.innerHTML = `<option value="ALL">Tots els cursos</option>` +
               courses.map(c => `<option value="${c}">${c}</option>`).join('');
+          });
+          const subjectSelects = [document.getElementById('step1-filter-subject'), document.getElementById('repo-filter-subject')];
+          subjectSelects.forEach(sel => {
+            if (!sel) return;
+            sel.innerHTML = `<option value="ALL">Totes les matèries</option>` +
+              subjects.map(s => `<option value="${s}">${s}</option>`).join('');
           });
           const teacherSelects = [document.getElementById('step1-filter-teacher'), document.getElementById('repo-filter-teacher')];
           teacherSelects.forEach(sel => {
@@ -955,10 +966,12 @@
 
       renderStep1PackageSelect() {
         const course = document.getElementById('step1-filter-course').value;
+        const subject = document.getElementById('step1-filter-subject')?.value || 'ALL';
         const teacher = document.getElementById('step1-filter-teacher')?.value || 'ALL';
         const sel = document.getElementById('step1-package-select');
         const filtered = this.manifestPackages.filter(p =>
           (course === 'ALL' || p.curs === course) &&
+          (subject === 'ALL' || p.materia === subject) &&
           (teacher === 'ALL' || p.professor === teacher)
         );
         if (filtered.length === 0) {
@@ -999,10 +1012,12 @@
 
       renderRepoPackageSelect() {
         const course = document.getElementById('repo-filter-course').value;
+        const subject = document.getElementById('repo-filter-subject')?.value || 'ALL';
         const teacher = document.getElementById('repo-filter-teacher')?.value || 'ALL';
         const pkgSelect = document.getElementById('repo-package-select');
         const filtered = this.manifestPackages.filter(p =>
           (course === 'ALL' || p.curs === course) &&
+          (subject === 'ALL' || p.materia === subject) &&
           (teacher === 'ALL' || p.professor === teacher)
         );
         if (filtered.length === 0) {
@@ -1010,7 +1025,7 @@
           return;
         }
         pkgSelect.innerHTML = filtered.map(p =>
-          `<option value="${p.fitxer}">${p.curs} · ${p.tema} (${p.autor || 'TecnoQuiz'})</option>`
+          `<option value="${p.fitxer}">${p.curs} · ${p.tema} (${p.professor || 'TecnoQuiz'})</option>`
         ).join('');
       },
 
@@ -1364,41 +1379,33 @@
           : "px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
       },
 
-      getUniqueBlocks() {
-        return [...new Set(this.questions.map(q => q.block))];
+      getUniqueSubjects() {
+        return [...new Set(this.questions.map(q => q.materia).filter(Boolean))];
       },
 
       renderBlockCheckboxes() {
-        const container = document.getElementById('teacher-blocks-checkboxes');
-        const blocks = this.getUniqueBlocks();
-        if (blocks.length === 0) {
-          container.innerHTML = `
-            <div class="text-sm text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-2xl">
-              Carrega un banc al Pas 1 per veure'n els blocs.
-            </div>
-          `;
+        const overview = document.getElementById('step2-bank-overview');
+        if (!overview) return;
+        if (this.questions.length === 0) {
+          overview.innerHTML = `Carrega un banc al Pas 1 per preparar la partida.`;
           document.getElementById('cfg-selected-count').textContent = "0";
           return;
         }
-        container.innerHTML = blocks.map(b => {
-          const count = this.questions.filter(q => q.block === b).length;
-          return `
-            <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-              <div class="flex items-center gap-3">
-                <input type="checkbox" class="block-chk w-5 h-5 accent-indigo-600 rounded" value="${b}" checked onchange="app.updateSelectedCount()" />
-                <span class="font-bold text-slate-800 text-sm">${b}</span>
-              </div>
-              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">${count} preg.</span>
-            </label>
-          `;
-        }).join('');
-        this.updateSelectedCount();
+        const meta = this.activeBankMeta || {};
+        overview.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-900">${meta.curs || 'Curs'} · ${meta.tema || 'Banc actiu'}</div>
+              <div class="text-xs text-slate-500 font-medium">Matèria: ${meta.materia || this.getUniqueSubjects().join(', ') || 'General'} · Professor: ${meta.professor || 'Docent'}</div>
+            </div>
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">${this.questions.length} preguntes llestes</span>
+          </div>
+        `;
+        document.getElementById('cfg-selected-count').textContent = this.questions.length;
       },
 
       updateSelectedCount() {
-        const activeBlocks = [...document.querySelectorAll('.block-chk:checked')].map(el => el.value);
-        const count = this.questions.filter(q => activeBlocks.includes(q.block)).length;
-        document.getElementById('cfg-selected-count').textContent = count;
+        document.getElementById('cfg-selected-count').textContent = this.questions.length;
       },
 
       showTeacherPanel(panelId) {
@@ -1411,11 +1418,7 @@
         if (this.questions.length === 0) {
           return this.toast("Primer has de triar o importar un banc de preguntes!");
         }
-        const activeBlocks = [...document.querySelectorAll('.block-chk:checked')].map(el => el.value);
-        const selectedQuestions = this.questions.filter(q => activeBlocks.includes(q.block));
-        if (selectedQuestions.length === 0) {
-          return this.toast("Selecciona almenys un bloc amb preguntes!");
-        }
+        const selectedQuestions = [...this.questions];
         const timePerQ = parseInt(document.getElementById('cfg-time-per-q').value, 10) || 20;
         const code = String(Math.floor(100000 + Math.random() * 900000));
 
@@ -1506,7 +1509,7 @@
       renderTeacherLiveQuestion() {
         const q = this.roomData.questions[this.roomData.qIndex];
         document.getElementById('live-room-code').textContent = this.roomCode;
-        document.getElementById('live-q-block').textContent = q.block;
+        document.getElementById('live-q-block').textContent = q.materia || q.tema || 'TecnoQuiz';
         document.getElementById('live-q-final-badge').classList.toggle('hidden', this.roomData.qIndex !== this.roomData.questions.length - 1);
         document.getElementById('live-q-counter').textContent = `Pregunta ${this.roomData.qIndex + 1}/${this.roomData.questions.length}`;
         document.getElementById('live-q-text').textContent = q.text;
@@ -1791,7 +1794,7 @@
         const qIdx = this.roomData.qIndex;
         const q = this.roomData.questions[qIdx];
         this.showStudentStage('stu-stage-question');
-        document.getElementById('stu-q-block').textContent = q.block;
+        document.getElementById('stu-q-block').textContent = q.materia || q.tema || 'TecnoQuiz';
         document.getElementById('stu-q-final-badge').classList.toggle('hidden', qIdx !== this.roomData.questions.length - 1);
         document.getElementById('stu-q-counter').textContent = `Pregunta ${qIdx + 1}/${this.roomData.questions.length}`;
         document.getElementById('stu-q-text').textContent = q.text;
@@ -1919,20 +1922,15 @@
       },
 
       populateBankFilters() {
-        const blocks = this.getUniqueBlocks();
-        const select = document.getElementById('bank-filter-block');
-        const current = select.value;
-        select.innerHTML = `<option value="ALL">Tots els blocs</option>` + blocks.map(b => `<option value="${b}">${b}</option>`).join('');
-        select.value = blocks.includes(current) ? current : 'ALL';
-        document.getElementById('blocks-datalist').innerHTML = blocks.map(b => `<option value="${b}">`).join('');
+        const subjects = this.getUniqueSubjects();
+        const dl = document.getElementById('subjects-datalist');
+        if (dl) dl.innerHTML = subjects.map(s => `<option value="${s}">`).join('');
       },
 
       renderQuestionBank() {
         document.getElementById('bank-count-badge').textContent = this.questions.length;
-        const fBlock = document.getElementById('bank-filter-block').value;
         const fDiff = document.getElementById('bank-filter-diff').value;
         const filtered = this.questions.filter(q =>
-          (fBlock === 'ALL' || q.block === fBlock) &&
           (fDiff === 'ALL' || (q.difficulty || 'Mitjana') === fDiff)
         );
         const list = document.getElementById('bank-list');
@@ -1950,7 +1948,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${q.block}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${q.materia || q.tema || "General"}</span>
                 <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${q.difficulty || 'Mitjana'}</span>
               </div>
               <h4 class="font-extrabold text-slate-900">${i + 1}. ${q.text}</h4>
@@ -1970,7 +1968,7 @@
         document.getElementById('q-edit-id').value = id || '';
         if (isEdit) {
           const q = this.questions.find(x => x.id === id);
-          document.getElementById('q-edit-block').value = q.block;
+          document.getElementById('q-edit-materia').value = q.materia || '';
           document.getElementById('q-edit-diff').value = q.difficulty || 'Mitjana';
           document.getElementById('q-edit-text').value = q.text;
           document.getElementById('q-edit-opt0').value = q.options[0];
@@ -1989,7 +1987,10 @@
         const id = document.getElementById('q-edit-id').value;
         const obj = {
           id: id || 'q_' + Date.now(),
-          block: document.getElementById('q-edit-block').value.trim(),
+          curs: this.activeBankMeta?.curs || 'General',
+          materia: document.getElementById('q-edit-materia').value.trim(),
+          tema: this.activeBankMeta?.tema || 'Banc manual',
+          professor: this.activeBankMeta?.professor || 'Oriol Gómez',
           difficulty: document.getElementById('q-edit-diff').value,
           text: document.getElementById('q-edit-text').value.trim(),
           options: [
@@ -2094,11 +2095,11 @@
 
       downloadCSVTemplate() {
         const headers = [
-          "curs", "tematica", "professor", "bloc", "dificultat",
+          "curs", "materia", "tema", "professor", "dificultat",
           "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"
         ];
         const sample = [
-          "2n ESO", "Programació i Robòtica", "Oriol Gómez", "Estructures de control", "Mitjana",
+          "2n ESO", "Tecnologia i Digitalització", "Programació i Robòtica", "Oriol Gómez", "Mitjana",
           "Quina estructura repeteix un bloc mentre es compleix una condició?",
           "Bucle while", "Condicional if", "Variable", "Comentari", "A",
           "El bucle while avalua la condició abans de cada iteració."
@@ -2110,7 +2111,7 @@
 
       exportQuestionsCSV() {
         const headers = [
-          "curs", "tematica", "professor", "bloc", "dificultat",
+          "curs", "materia", "tema", "professor", "dificultat",
           "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"
         ];
         const rows = [headers.map(h => this.escapeCSV(h)).join(';')];
@@ -2118,9 +2119,9 @@
           const meta = this.activeBankMeta || {};
           rows.push([
             q.curs || meta.curs || 'General',
-            q.tematica || meta.tema || q.block || 'General',
+            q.materia || meta.materia || 'Tecnologia i Digitalització',
+            q.tema || meta.tema || 'General',
             q.professor || meta.professor || 'Docent',
-            q.block || 'General',
             q.difficulty || 'Mitjana',
             q.text || '',
             q.options?.[0] || '',
@@ -2173,9 +2174,9 @@
               return -1;
             };
             const cCurs = idx(['curs', 'course']);
-            const cTema = idx(['tematica', 'tema', 'bloc', 'block']);
+            const cMateria = idx(['materia', 'subject']);
+            const cTema = idx(['tema', 'tematica']);
             const cProf = idx(['professor', 'prof', 'teacher']);
-            const cBloc = idx(['bloc', 'block', 'subbloc']);
             const cDiff = idx(['dificultat', 'difficulty']);
             const cPreg = idx(['pregunta', 'text', 'enunciat']);
             const cA = idx(['opta', 'opt0', 'a', 'opcio_a']);
@@ -2192,9 +2193,9 @@
               const textQ = cPreg >= 0 ? row[cPreg]?.trim() : '';
               if (!textQ) continue;
               const cursVal = (cCurs >= 0 ? row[cCurs]?.trim() : '') || 'General';
+              const materiaVal = (cMateria >= 0 ? row[cMateria]?.trim() : '') || 'Tecnologia i Digitalització';
               const temaVal = (cTema >= 0 ? row[cTema]?.trim() : '') || 'General';
               const profVal = (cProf >= 0 ? row[cProf]?.trim() : '') || 'Docent';
-              const blocVal = (cBloc >= 0 ? row[cBloc]?.trim() : '') || temaVal;
               const diffVal = (cDiff >= 0 ? row[cDiff]?.trim() : '') || 'Mitjana';
               const opts = [
                 cA >= 0 ? row[cA]?.trim() || '' : '',
@@ -2209,9 +2210,9 @@
               parsedRows.push({
                 id: `csv_${Date.now()}_${r}`,
                 curs: cursVal,
-                tematica: temaVal,
+                materia: materiaVal,
+                tema: temaVal,
                 professor: profVal,
-                block: blocVal,
                 difficulty: diffVal,
                 text: textQ,
                 options: opts,
@@ -2228,8 +2229,8 @@
             this.activeBankMeta = {
               id: 'csv_import',
               curs: first.curs,
-              materia: 'Tecnologia i Digitalització',
-              tema: first.tematica,
+              materia: first.materia,
+              tema: first.tema,
               professor: first.professor,
               origen: 'Fitxer CSV'
             };
