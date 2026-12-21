@@ -334,11 +334,17 @@
 
             <!-- Selector del manifest + alternatives de recuperació -->
             <div id="bank-picker-body" class="space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
                 <div>
                   <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">Curs</label>
                   <select id="step1-filter-course" onchange="app.renderStep1PackageSelect()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm bg-white outline-none focus:border-indigo-600">
                     <option value="ALL">Tots els cursos</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-1">Professor</label>
+                  <select id="step1-filter-teacher" onchange="app.renderStep1PackageSelect()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold text-sm bg-white outline-none focus:border-indigo-600">
+                    <option value="ALL">Tots els professors</option>
                   </select>
                 </div>
                 <div class="md:col-span-2">
@@ -347,7 +353,7 @@
                     <option value="">Carregant manifest...</option>
                   </select>
                 </div>
-                <div class="flex items-end gap-2">
+                <div class="md:col-span-2 flex items-end gap-2">
                   <button onclick="app.loadSelectedPackageFromStep1()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow transition">
                     Carregar banc
                   </button>
@@ -364,6 +370,9 @@
               <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
                 <span class="text-slate-500 font-medium">No trobes el paquet al manifest?</span>
                 <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="app.downloadCSVTemplate()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">
+                    📄 Plantilla CSV
+                  </button>
                   <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
                     ⬆ Importar JSON/CSV
                     <input type="file" accept=".json,.csv" class="hidden" onchange="app.importQuestionsFile(event)" />
@@ -551,11 +560,17 @@
       <div id="teacher-tab-bank" class="hidden space-y-5">
         <!-- Carregador secundari de paquets (amb "Afegir" opcional amagat en modal o selector avançat) -->
         <div class="bg-indigo-50/80 border border-indigo-200 rounded-3xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
             <div>
-              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Curs del repositori</label>
+              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Curs</label>
               <select id="repo-filter-course" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
                 <option value="ALL">Tots els cursos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider mb-1">Professor</label>
+              <select id="repo-filter-teacher" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-xl border border-indigo-200 font-bold text-sm bg-white outline-none">
+                <option value="ALL">Tots els professors</option>
               </select>
             </div>
             <div class="sm:col-span-2">
@@ -774,7 +789,7 @@
     const app = {
       teacherPin: "1234",
       questions: [],
-      activeBankMeta: null, // { id, curs, materia, tema, autor, origen }
+      activeBankMeta: null, // { id, curs, materia, tema, professor, origen }
       bankPickerExpanded: true,
       manifestPackages: [],
       selectedAvatar: AVATARS[0],
@@ -808,20 +823,41 @@
       },
 
       // --- Normalitzador de preguntes ---
-      normalizeQuestionList(parsed, fallbackBlock = "General") {
+      normalizeQuestionList(parsed, fallbackMeta = {}) {
         const rawList = Array.isArray(parsed)
           ? parsed
           : (Array.isArray(parsed?.preguntes) ? parsed.preguntes : []);
-        const defaultBlock = parsed?.tema || fallbackBlock;
-        return rawList.map((q, idx) => ({
-          id: q.id || `q_${Date.now()}_${idx}`,
-          block: q.block || q.bloc || defaultBlock,
-          difficulty: q.difficulty || q.dificultat || "Mitjana",
-          text: q.text || q.pregunta || "",
-          options: Array.isArray(q.options) ? q.options : (Array.isArray(q.opcions) ? q.opcions : ["", "", "", ""]),
-          correct: Number.isInteger(q.correct) ? q.correct : (Number.isInteger(q.correcta) ? q.correcta : 0),
-          explanation: q.explanation || q.explicacio || ""
-        })).filter(q => q.text.trim() !== "");
+        const meta = typeof fallbackMeta === 'string' ? { tema: fallbackMeta } : (fallbackMeta || {});
+        const defaultCourse = parsed?.curs || meta.curs || "General";
+        const defaultTheme = parsed?.tematica || parsed?.tema || meta.tema || "General";
+        const defaultTeacher = parsed?.professor || meta.professor || "Docent";
+
+        return rawList.map((q, idx) => {
+          const course = q.curs || q.course || defaultCourse;
+          const theme = q.tematica || q.tema || q.theme || defaultTheme;
+          const teacher = q.professor || q.teacher || defaultTeacher;
+          const block = q.block || q.bloc || theme;
+          const rawCorrect = q.correct ?? q.correcta;
+          let correctIdx = 0;
+          if (typeof rawCorrect === 'string') {
+            const letterMap = { A: 0, B: 1, C: 2, D: 3, '0': 0, '1': 1, '2': 2, '3': 3 };
+            correctIdx = letterMap[rawCorrect.trim().toUpperCase()] ?? 0;
+          } else if (Number.isInteger(rawCorrect)) {
+            correctIdx = Math.max(0, Math.min(3, rawCorrect));
+          }
+          return {
+            id: q.id || `q_${Date.now()}_${idx}`,
+            curs: course,
+            tematica: theme,
+            professor: teacher,
+            block,
+            difficulty: q.difficulty || q.dificultat || "Mitjana",
+            text: q.text || q.pregunta || "",
+            options: Array.isArray(q.options) ? q.options : (Array.isArray(q.opcions) ? q.opcions : ["", "", "", ""]),
+            correct: correctIdx,
+            explanation: q.explanation || q.explicacio || ""
+          };
+        }).filter(q => q.text.trim() !== "");
       },
 
       // --- Sincronització UX del banc actiu i assitent de 2 passos ---
@@ -850,7 +886,7 @@
 
           summary.classList.remove('hidden');
           document.getElementById('summary-bank-title').textContent = `${meta.curs} · ${meta.tema}`;
-          document.getElementById('summary-bank-meta').textContent = `${this.questions.length} preguntes · ${meta.autor || 'TecnoQuiz'} · Origen: ${meta.origen || 'Repositori'}`;
+          document.getElementById('summary-bank-meta').textContent = `${this.questions.length} preguntes · ${meta.professor || 'TecnoQuiz'} · Origen: ${meta.origen || 'Repositori'}`;
 
           pickerBody.classList.toggle('hidden', !this.bankPickerExpanded);
 
@@ -896,9 +932,16 @@
           const data = await res.json();
           this.manifestPackages = Array.isArray(data.paquets) ? data.paquets : [];
           const courses = [...new Set(this.manifestPackages.map(p => p.curs).filter(Boolean))];
+          const teachers = [...new Set(this.manifestPackages.map(p => p.professor).filter(Boolean))];
           courseSelects.forEach(sel => {
             sel.innerHTML = `<option value="ALL">Tots els cursos</option>` +
               courses.map(c => `<option value="${c}">${c}</option>`).join('');
+          });
+          const teacherSelects = [document.getElementById('step1-filter-teacher'), document.getElementById('repo-filter-teacher')];
+          teacherSelects.forEach(sel => {
+            if (!sel) return;
+            sel.innerHTML = `<option value="ALL">Tots els professors</option>` +
+              teachers.map(t => `<option value="${t}">${t}</option>`).join('');
           });
           this.renderStep1PackageSelect();
           this.renderRepoPackageSelect();
@@ -912,8 +955,12 @@
 
       renderStep1PackageSelect() {
         const course = document.getElementById('step1-filter-course').value;
+        const teacher = document.getElementById('step1-filter-teacher')?.value || 'ALL';
         const sel = document.getElementById('step1-package-select');
-        const filtered = this.manifestPackages.filter(p => course === 'ALL' || p.curs === course);
+        const filtered = this.manifestPackages.filter(p =>
+          (course === 'ALL' || p.curs === course) &&
+          (teacher === 'ALL' || p.professor === teacher)
+        );
         if (filtered.length === 0) {
           sel.innerHTML = `<option value="">Cap paquet disponible</option>`;
           this.renderStep1PackagePreview();
@@ -935,7 +982,7 @@
         }
         const countTxt = pkg.numPreguntes ? ` · ${pkg.numPreguntes} preguntes` : '';
         const resumTxt = pkg.resum ? ` — ${pkg.resum}` : '';
-        box.innerHTML = `<strong>${pkg.curs} · ${pkg.materia || 'Tecnologia i Digitalització'}</strong>${countTxt} · Autor: ${pkg.autor || 'TecnoQuiz'}${resumTxt}`;
+        box.innerHTML = `<strong>${pkg.curs} · ${pkg.materia || 'Tecnologia i Digitalització'}</strong>${countTxt} · Autor: ${pkg.professor || 'TecnoQuiz'}${resumTxt}`;
       },
 
       async loadSelectedPackageFromStep1() {
@@ -952,8 +999,12 @@
 
       renderRepoPackageSelect() {
         const course = document.getElementById('repo-filter-course').value;
+        const teacher = document.getElementById('repo-filter-teacher')?.value || 'ALL';
         const pkgSelect = document.getElementById('repo-package-select');
-        const filtered = this.manifestPackages.filter(p => course === 'ALL' || p.curs === course);
+        const filtered = this.manifestPackages.filter(p =>
+          (course === 'ALL' || p.curs === course) &&
+          (teacher === 'ALL' || p.professor === teacher)
+        );
         if (filtered.length === 0) {
           pkgSelect.innerHTML = `<option value="">Cap paquet disponible</option>`;
           return;
@@ -981,7 +1032,7 @@
           const res = await fetch(`${filePath}?t=${Date.now()}`, { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const parsed = await res.json();
-          const normalized = this.normalizeQuestionList(parsed);
+          const normalized = this.normalizeQuestionList(parsed, pkgMeta || {});
           if (normalized.length === 0) {
             return this.toast("El paquet no conté preguntes vàlides.");
           }
@@ -992,7 +1043,7 @@
               curs: 'Mixt',
               materia: parsed?.materia || 'Tecnologia i Digitalització',
               tema: `${this.activeBankMeta?.tema || 'Banc'} + ${pkgMeta?.tema || parsed?.tema || 'Paquet'}`,
-              autor: pkgMeta?.autor || parsed?.autor || 'TecnoQuiz',
+              professor: pkgMeta?.professor || parsed?.professor || 'TecnoQuiz',
               origen: 'Manifest (barrejat)'
             };
           } else {
@@ -1002,7 +1053,7 @@
               curs: pkgMeta?.curs || parsed?.curs || 'Curs',
               materia: pkgMeta?.materia || parsed?.materia || 'Tecnologia i Digitalització',
               tema: pkgMeta?.tema || parsed?.tema || 'Paquet',
-              autor: pkgMeta?.autor || parsed?.autor || 'TecnoQuiz',
+              professor: pkgMeta?.professor || parsed?.professor || 'TecnoQuiz',
               origen: 'Manifest'
             };
           }
@@ -1957,7 +2008,7 @@
           this.questions.push(obj);
         }
         if (!this.activeBankMeta) {
-          this.activeBankMeta = { id: 'manual', curs: 'Personalitzat', materia: 'Tecnologia i Digitalització', tema: 'Banc manual', autor: 'Oriol Gómez', origen: 'Manual' };
+          this.activeBankMeta = { id: 'manual', curs: 'Personalitzat', materia: 'Tecnologia i Digitalització', tema: 'Banc manual', professor: 'Oriol Gómez', origen: 'Manual' };
         }
         this.closeModal('modal-question');
         this.bankPickerExpanded = false;
@@ -1997,16 +2048,90 @@
         this.downloadFile('tecnoquiz_preguntes.json', JSON.stringify(this.questions, null, 2), 'application/json');
       },
 
+      parseCSV(text) {
+        const clean = text.replace(/^\uFEFF/, '');
+        const firstLine = clean.split(/\r?\n/)[0] || '';
+        const delim = (firstLine.match(/;/g)?.length || 0) > (firstLine.match(/,/g)?.length || 0) ? ';' : ',';
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          const next = clean[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              cell += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delim) {
+              row.push(cell);
+              cell = '';
+            } else if (ch === '\n') {
+              row.push(cell.replace(/\r$/, ''));
+              rows.push(row);
+              row = [];
+              cell = '';
+            } else {
+              cell += ch;
+            }
+          }
+        }
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell.replace(/\r$/, ''));
+          rows.push(row);
+        }
+        return rows;
+      },
+
+      downloadCSVTemplate() {
+        const headers = [
+          "curs", "tematica", "professor", "bloc", "dificultat",
+          "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"
+        ];
+        const sample = [
+          "2n ESO", "Programació i Robòtica", "Oriol Gómez", "Estructures de control", "Mitjana",
+          "Quina estructura repeteix un bloc mentre es compleix una condició?",
+          "Bucle while", "Condicional if", "Variable", "Comentari", "A",
+          "El bucle while avalua la condició abans de cada iteració."
+        ];
+        const csv = '\uFEFF' + [headers, sample].map(r => r.map(v => this.escapeCSV(v)).join(';')).join('\r\n');
+        this.downloadFile('plantilla_tecnoquiz.csv', csv, 'text/csv;charset=utf-8;');
+        this.toast("Plantilla CSV descarregada!");
+      },
+
       exportQuestionsCSV() {
-        const rows = [["bloc", "dificultat", "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"]];
+        const headers = [
+          "curs", "tematica", "professor", "bloc", "dificultat",
+          "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"
+        ];
+        const rows = [headers.map(h => this.escapeCSV(h)).join(';')];
         this.questions.forEach(q => {
+          const meta = this.activeBankMeta || {};
           rows.push([
-            `"${q.block}"`, `"${q.difficulty || 'Mitjana'}"`, `"${q.text.replace(/"/g, '""')}"`,
-            `"${q.options[0]}"`, `"${q.options[1]}"`, `"${q.options[2]}"`, `"${q.options[3]}"`,
-            q.correct, `"${q.explanation.replace(/"/g, '""')}"`
-          ]);
+            q.curs || meta.curs || 'General',
+            q.tematica || meta.tema || q.block || 'General',
+            q.professor || meta.professor || 'Docent',
+            q.block || 'General',
+            q.difficulty || 'Mitjana',
+            q.text || '',
+            q.options?.[0] || '',
+            q.options?.[1] || '',
+            q.options?.[2] || '',
+            q.options?.[3] || '',
+            ['A', 'B', 'C', 'D'][q.correct] ?? 'A',
+            q.explanation || ''
+          ].map(v => this.escapeCSV(v)).join(';'));
         });
-        this.downloadFile('tecnoquiz_preguntes.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8');
+        this.downloadFile('tecnoquiz_preguntes.csv', '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8;');
       },
 
       async importQuestionsFile(e) {
@@ -2024,7 +2149,7 @@
                 curs: parsed?.curs || 'Importat',
                 materia: parsed?.materia || 'Tecnologia i Digitalització',
                 tema: parsed?.tema || file.name.replace(/\.json$/i, ''),
-                autor: parsed?.autor || 'Importació',
+                professor: parsed?.professor || 'Importació',
                 origen: 'Fitxer JSON'
               };
               this.bankPickerExpanded = false;
@@ -2034,8 +2159,86 @@
             } else {
               this.toast("No s'han trobat preguntes vàlides al JSON.");
             }
+          } else if (file.name.toLowerCase().endsWith('.csv')) {
+            const rows = this.parseCSV(text);
+            if (rows.length < 2) {
+              return this.toast("El CSV ha de tenir capçalera i almenys una pregunta.");
+            }
+            const headers = rows[0].map(h => h.trim().toLowerCase().replace(/^\uFEFF/, ''));
+            const idx = (names) => {
+              for (const n of names) {
+                const i = headers.indexOf(n);
+                if (i !== -1) return i;
+              }
+              return -1;
+            };
+            const cCurs = idx(['curs', 'course']);
+            const cTema = idx(['tematica', 'tema', 'bloc', 'block']);
+            const cProf = idx(['professor', 'prof', 'teacher']);
+            const cBloc = idx(['bloc', 'block', 'subbloc']);
+            const cDiff = idx(['dificultat', 'difficulty']);
+            const cPreg = idx(['pregunta', 'text', 'enunciat']);
+            const cA = idx(['opta', 'opt0', 'a', 'opcio_a']);
+            const cB = idx(['optb', 'opt1', 'b', 'opcio_b']);
+            const cC = idx(['optc', 'opt2', 'c', 'opcio_c']);
+            const cD = idx(['optd', 'opt3', 'd', 'opcio_d']);
+            const cCorr = idx(['correcta', 'correct', 'resposta']);
+            const cExp = idx(['explicacio', 'explanation']);
+
+            const parsedRows = [];
+            for (let r = 1; r < rows.length; r++) {
+              const row = rows[r];
+              if (row.every(cell => !cell.trim())) continue;
+              const textQ = cPreg >= 0 ? row[cPreg]?.trim() : '';
+              if (!textQ) continue;
+              const cursVal = (cCurs >= 0 ? row[cCurs]?.trim() : '') || 'General';
+              const temaVal = (cTema >= 0 ? row[cTema]?.trim() : '') || 'General';
+              const profVal = (cProf >= 0 ? row[cProf]?.trim() : '') || 'Docent';
+              const blocVal = (cBloc >= 0 ? row[cBloc]?.trim() : '') || temaVal;
+              const diffVal = (cDiff >= 0 ? row[cDiff]?.trim() : '') || 'Mitjana';
+              const opts = [
+                cA >= 0 ? row[cA]?.trim() || '' : '',
+                cB >= 0 ? row[cB]?.trim() || '' : '',
+                cC >= 0 ? row[cC]?.trim() || '' : '',
+                cD >= 0 ? row[cD]?.trim() || '' : ''
+              ];
+              const rawCorr = (cCorr >= 0 ? row[cCorr]?.trim().toUpperCase() : '0');
+              const mapCorr = { A: 0, B: 1, C: 2, D: 3, '0': 0, '1': 1, '2': 2, '3': 3 };
+              const correct = mapCorr[rawCorr] ?? 0;
+              const expVal = cExp >= 0 ? row[cExp]?.trim() || '' : '';
+              parsedRows.push({
+                id: `csv_${Date.now()}_${r}`,
+                curs: cursVal,
+                tematica: temaVal,
+                professor: profVal,
+                block: blocVal,
+                difficulty: diffVal,
+                text: textQ,
+                options: opts,
+                correct,
+                explanation: expVal
+              });
+            }
+
+            if (parsedRows.length === 0) {
+              return this.toast("No s'han trobat files vàlides al CSV.");
+            }
+            const first = parsedRows[0];
+            this.questions = parsedRows;
+            this.activeBankMeta = {
+              id: 'csv_import',
+              curs: first.curs,
+              materia: 'Tecnologia i Digitalització',
+              tema: first.tematica,
+              professor: first.professor,
+              origen: 'Fitxer CSV'
+            };
+            this.bankPickerExpanded = false;
+            this.syncBankUX();
+            await this.saveTeacherConfigAndBank();
+            this.toast(`Importades ${parsedRows.length} preguntes des del CSV!`);
           } else {
-            this.toast("Usa un fitxer .json per a màxima compatibilitat.");
+            this.toast("Usa un fitxer .json o .csv.");
           }
         } catch (err) {
           this.toast("Error llegint el fitxer.");
