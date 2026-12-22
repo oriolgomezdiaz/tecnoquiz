@@ -541,10 +541,14 @@
                 </div>
               </div>
 
-              <div class="mt-4 pt-4 border-t border-slate-800">
+              <div class="mt-4 pt-4 border-t border-slate-800 space-y-2.5">
                 <label class="inline-flex items-center gap-3 cursor-pointer select-none">
                   <input type="checkbox" id="cfg-shuffle-per-student" checked class="accent-[#00f0ff] w-4 h-4 rounded" />
                   <span class="text-sm font-semibold text-slate-200">Barrejar l'ordre de preguntes per alumne (anti-còpia)</span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer select-none">
+                  <input type="checkbox" id="cfg-shuffle-options-per-student" checked class="accent-[#00f0ff] w-4 h-4 rounded" />
+                  <span class="text-sm font-semibold text-slate-200">Barrejar l'ordre de les opcions de resposta per alumne</span>
                 </label>
               </div>
             </div>
@@ -968,10 +972,30 @@
       return uid;
     }
 
-    function shuffleArray(arr) {
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function createSeededRng(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleArray(arr, rng = Math.random) {
       const copy = [...arr];
       for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
       return copy;
@@ -1090,6 +1114,20 @@
           if (typeof mapped === 'number' && mapped >= 0 && mapped < total) return mapped;
         }
         return Math.min(stepIndex, total - 1);
+      },
+
+      getStudentOptionOrder(canonicalQIdx, optionsLength = 4) {
+        const base = Array.from({ length: optionsLength }, (_, i) => i);
+        if (this.roomData?.shuffleOptionsPerStudent === false || optionsLength <= 1) {
+          return base;
+        }
+        const seedStr = `${this.roomCode || 'room'}|${this.student?.id || 'stu'}|${canonicalQIdx}`;
+        const rng = createSeededRng(hashString(seedStr));
+        let perm = shuffleArray(base, rng);
+        if (perm.every((v, i) => v === i)) {
+          perm = [...perm.slice(1), perm[0]];
+        }
+        return perm;
       },
 
       normalizeQuestionList(parsed, fallbackMeta = {}) {
@@ -1856,11 +1894,13 @@
         const selectedQuestions = [...this.questions];
         const timePerQ = parseInt(document.getElementById('cfg-time-per-q').value, 10) || 30;
         const shufflePerStudent = Boolean(document.getElementById('cfg-shuffle-per-student')?.checked);
+        const shuffleOptionsPerStudent = Boolean(document.getElementById('cfg-shuffle-options-per-student')?.checked);
         const code = String(Math.floor(100000 + Math.random() * 900000));
 
         this.roomCode = code;
         this.roomData = {
-          code, status: 'lobby', paused: false, timePerQ, shufflePerStudent,
+          code, status: 'lobby', paused: false, timePerQ,
+          shufflePerStudent, shuffleOptionsPerStudent,
           qIndex: 0, questionStartAt: 0, questions: selectedQuestions, createdAt: Date.now()
         };
         this.players = [];
@@ -2245,8 +2285,9 @@
           snap.forEach(d => list.push({ id: d.id, ...d.data() }));
           this.players = list;
           const me = list.find(p => p.id === this.student?.id);
-          if (me && Array.isArray(me.questionOrder) && this.student) {
-            this.student.questionOrder = me.questionOrder;
+          if (me && this.student) {
+            if (Array.isArray(me.questionOrder)) this.student.questionOrder = me.questionOrder;
+            if (me.answers) this.student.answers = me.answers;
           }
           this.updateStudentLockedProgress();
         }, (err) => console.warn(err));
@@ -2281,21 +2322,31 @@
         const stepIdx = this.roomData.qIndex;
         const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
         const q = this.roomData.questions[canonicalQIdx];
+        const optionOrder = this.getStudentOptionOrder(canonicalQIdx, q.options.length);
+
+        const persistedAns = this.student?.answers?.[canonicalQIdx];
+        const alreadyAnswered = this.studentAnsweredStepIndex === stepIdx || (persistedAns && persistedAns.stepIndex === stepIdx);
+        if (alreadyAnswered && persistedAns && this.studentAnsweredStepIndex !== stepIdx) {
+          this.studentAnsweredStepIndex = stepIdx;
+          this.studentLastChoice = persistedAns.choice;
+          this.studentLastPoints = persistedAns.pts || 0;
+          this.studentLastCorrect = Boolean(persistedAns.isCorrect);
+        }
+
         this.showStudentStage('stu-stage-question');
         document.getElementById('stu-q-block').textContent = q.materia || q.tema || 'TecnoQuiz';
         document.getElementById('stu-q-final-badge').classList.toggle('hidden', stepIdx !== this.roomData.questions.length - 1);
         document.getElementById('stu-q-counter').textContent = `Pregunta ${stepIdx + 1}/${this.roomData.questions.length}`;
         document.getElementById('stu-q-text').textContent = q.text;
         document.getElementById('stu-paused-banner').classList.toggle('hidden', !this.roomData.paused);
-
-        const alreadyAnswered = this.studentAnsweredStepIndex === stepIdx;
         document.getElementById('stu-waiting-reveal').classList.toggle('hidden', !alreadyAnswered);
 
         const grid = document.getElementById('stu-options-grid');
-        grid.innerHTML = q.options.map((opt, idx) => {
-          const st = KAHOOT_STYLES[idx];
-          const isSelected = alreadyAnswered && this.studentLastChoice === idx;
-          const isDimmed = alreadyAnswered && this.studentLastChoice !== idx;
+        grid.innerHTML = optionOrder.map((origIdx, displayIdx) => {
+          const opt = q.options[origIdx];
+          const st = KAHOOT_STYLES[displayIdx];
+          const isSelected = alreadyAnswered && this.studentLastChoice === origIdx;
+          const isDimmed = alreadyAnswered && this.studentLastChoice !== origIdx;
           const stateCls = isSelected
             ? 'ring-4 ring-[#00f0ff] scale-[1.02] brightness-110 z-10'
             : (isDimmed ? 'opacity-25 scale-[0.97]' : '');
@@ -2303,8 +2354,8 @@
             ? `<span class="ml-auto flex-shrink-0 font-mono-num text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-950/80 text-[#00f0ff] border border-[#00f0ff]/60">La teva resposta ✓</span>`
             : '';
           return `
-            <button type="button" data-opt-idx="${idx}" ${alreadyAnswered || this.roomData.paused ? 'disabled' : ''}
-              onclick="app.submitStudentAnswer(${idx})"
+            <button type="button" data-opt-idx="${displayIdx}" ${alreadyAnswered || this.roomData.paused ? 'disabled' : ''}
+              onclick="app.submitStudentAnswer(${displayIdx})"
               class="btn-3d ${st.cls} ${stateCls} text-white rounded-2xl p-5 sm:p-6 text-left shadow-xl flex items-center gap-4 min-h-[84px]">
               <span class="w-10 h-10 rounded-xl bg-black/25 flex items-center justify-center font-game font-bold text-xl flex-shrink-0">${st.shape}</span>
               <span class="font-bold text-base sm:text-lg leading-snug">${opt}</span>
@@ -2337,22 +2388,29 @@
           }
 
           if (this.studentAnsweredStepIndex === this.roomData.qIndex && this.studentLastChoice >= 0) {
-            const chosenBtn = document.querySelector(`#stu-options-grid button[data-opt-idx="${this.studentLastChoice}"]`);
+            const canonicalQIdx = this.getStudentCanonicalIndex(this.roomData.qIndex);
+            const q = this.roomData.questions[canonicalQIdx];
+            const optionOrder = this.getStudentOptionOrder(canonicalQIdx, q.options.length);
+            const selectedDisplayIdx = optionOrder.indexOf(this.studentLastChoice);
+            const chosenBtn = document.querySelector(`#stu-options-grid button[data-opt-idx="${selectedDisplayIdx}"]`);
             if (chosenBtn) chosenBtn.classList.toggle('locked-tension', rem > 0 && rem <= 5);
           }
         }, 200);
       },
 
-      async submitStudentAnswer(choice) {
+      async submitStudentAnswer(displayChoice) {
         const stepIdx = this.roomData.qIndex;
         if (this.studentAnsweredStepIndex === stepIdx || this.roomData.paused) return;
         this.studentAnsweredStepIndex = stepIdx;
 
         const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
         const q = this.roomData.questions[canonicalQIdx];
+        const optionOrder = this.getStudentOptionOrder(canonicalQIdx, q.options.length);
+        const origOptIdx = optionOrder[displayChoice] ?? displayChoice;
+
         const elapsed = Math.min(this.roomData.timePerQ, (Date.now() - this.roomData.questionStartAt) / 1000);
         this.studentLastElapsed = elapsed;
-        const isCorrect = choice === q.correct;
+        const isCorrect = origOptIdx === q.correct;
         let pts = 0;
         if (isCorrect) {
           const baseByDiff = { 'Fàcil': 400, 'Mitjana': 500, 'Difícil': 700 };
@@ -2376,10 +2434,10 @@
           this.student.streak = 0;
         }
 
-        this.studentLastChoice = choice;
+        this.studentLastChoice = origOptIdx;
         this.studentLastPoints = pts;
         this.studentLastCorrect = isCorrect;
-        this.student.answers[canonicalQIdx] = { choice, isCorrect, pts, stepIndex: stepIdx };
+        this.student.answers[canonicalQIdx] = { choice: origOptIdx, displayChoice, isCorrect, pts, stepIndex: stepIdx };
 
         document.getElementById('stu-hud-score').textContent = this.student.score.toLocaleString('ca-ES');
         const streakEl = document.getElementById('stu-hud-streak');
@@ -2403,8 +2461,10 @@
         const q = this.roomData.questions[canonicalQIdx];
         const card = document.getElementById('stu-stage-feedback');
         const tag = document.getElementById('stu-fb-tag');
-        const answered = this.studentAnsweredStepIndex === stepIdx;
-        const ok = answered && this.studentLastCorrect;
+        const persistedAns = this.student?.answers?.[canonicalQIdx];
+        const answered = this.studentAnsweredStepIndex === stepIdx || (persistedAns && persistedAns.stepIndex === stepIdx);
+        const ok = answered && (this.studentAnsweredStepIndex === stepIdx ? this.studentLastCorrect : Boolean(persistedAns?.isCorrect));
+        const pts = this.studentAnsweredStepIndex === stepIdx ? this.studentLastPoints : (persistedAns?.pts || 0);
 
         if (ok) {
           card.className = "animate-pop-in rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2 border-[#10b981] bg-gradient-to-b from-emerald-950/95 to-slate-950/95";
@@ -2423,7 +2483,7 @@
 
         document.getElementById('stu-fb-icon').textContent = ok ? (this.student.streak >= 2 ? '🔥' : '⚡') : (answered ? '💥' : '⏰');
         document.getElementById('stu-fb-title').textContent = ok ? 'Correcte!' : (answered ? 'Incorrecte' : 'Temps esgotat');
-        document.getElementById('stu-fb-points').textContent = ok ? `+${this.studentLastPoints} punts` : '+0 punts';
+        document.getElementById('stu-fb-points').textContent = ok ? `+${pts} punts` : '+0 punts';
         document.getElementById('stu-fb-explanation').textContent = q.explanation;
 
         const sorted = this.getRankedPlayers();
