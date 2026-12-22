@@ -70,7 +70,7 @@
 
     /* Botons 3D tàctils */
     .btn-3d {
-      transition: transform 90ms ease, border-bottom-width 90ms ease, filter 120ms ease;
+      transition: transform 90ms ease, border-bottom-width 90ms ease, filter 120ms ease, opacity 180ms ease;
     }
     .btn-3d:hover:not(:disabled) { filter: brightness(1.08); }
     .btn-3d:active:not(:disabled) {
@@ -78,7 +78,6 @@
       border-bottom-width: 2px !important;
     }
     .btn-3d:disabled {
-      opacity: 0.5;
       cursor: not-allowed;
     }
 
@@ -117,6 +116,12 @@
       50% { transform: scale(1.06); filter: brightness(1.22); }
     }
     .animate-fire { animation: pulseFire 1.05s ease-in-out infinite; }
+
+    @keyframes tensionPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.85), 0 0 24px rgba(0, 240, 255, 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(255, 183, 3, 0.95), 0 0 34px rgba(255, 183, 3, 0.65); }
+    }
+    .locked-tension { animation: tensionPulse 0.75s ease-in-out infinite; }
 
     @keyframes trackStripe {
       from { background-position: 0 0; }
@@ -157,7 +162,7 @@
             TECNO<span class="text-[#00f0ff]">QUIZ</span>
           </h1>
           <p class="font-mono-num text-[10px] tracking-widest uppercase text-slate-400 mt-0.5">
-            IES S'ARENAL 
+            IES S'ARENAL · PROF. ORIOL GÓMEZ
           </p>
         </div>
       </button>
@@ -190,7 +195,7 @@
         TECNO<span class="text-transparent bg-clip-text bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff2a85]">QUIZ</span> ARENA
       </h2>
       <p class="text-base sm:text-lg text-slate-400 font-medium mb-10 max-w-xl mx-auto">
-        Tecnologia i Digitalització · Concurs interactiu a l'aula
+        Tecnologia i Digitalització · Prof. Oriol Gómez · Concurs interactiu a l'aula
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl mx-auto mb-10">
@@ -324,8 +329,24 @@
         <p class="text-center font-mono-num text-[11px] text-slate-500 hidden sm:block">
           Dreceres de teclat: <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">1/A</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">2/B</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">3/C</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">4/D</kbd>
         </p>
-        <div id="stu-waiting-reveal" class="hidden glass-panel border-[#00f0ff]/40 text-[#00f0ff] rounded-2xl p-4 text-center font-game font-bold uppercase tracking-wide">
-          ✅ Resposta enviada! Esperant els resultats del professor...
+
+        <!-- Targeta dinàmica LOCKED IN -->
+        <div id="stu-waiting-reveal" class="hidden animate-pop-in glass-panel border border-[#00f0ff]/40 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-[#00f0ff]/15 border border-[#00f0ff]/40 flex items-center justify-center text-base">🔒</span>
+              <div>
+                <div class="font-game font-bold text-sm sm:text-base text-white uppercase tracking-wide">Resposta bloquejada!</div>
+                <div id="stu-locked-time" class="font-mono-num text-[11px] text-[#00f0ff]">Temps de resposta: -- s</div>
+              </div>
+            </div>
+            <span id="stu-locked-count" class="font-mono-num text-xs font-bold px-3 py-1 rounded-full bg-slate-950 border border-white/10 text-slate-200">
+              Esperant la classe...
+            </span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-white/5">
+            <div id="stu-locked-progress" class="h-full bg-gradient-to-r from-[#00f0ff] to-[#10b981] transition-all duration-300 rounded-full" style="width: 0%"></div>
+          </div>
         </div>
       </div>
 
@@ -985,6 +1006,7 @@
       studentLastChoice: -1,
       studentLastPoints: 0,
       studentLastCorrect: false,
+      studentLastElapsed: 0,
       soundOn: true,
       synth: null,
 
@@ -2004,7 +2026,32 @@
           const list = [];
           snap.forEach(d => list.push({ id: d.id, ...d.data() }));
           this.players = list;
+          this.updateStudentLockedProgress();
         }, (err) => console.warn(err));
+      },
+
+      updateStudentLockedProgress() {
+        if (!this.roomData || this.roomData.status !== 'playing') return;
+        const qIdx = this.roomData.qIndex;
+        if (this.studentAnsweredQIndex !== qIdx) return;
+
+        const total = Math.max(1, this.players.length);
+        const answeredCount = this.players.filter(p => p.answers?.[qIdx] !== undefined).length;
+        const pct = Math.min(100, Math.round((answeredCount / total) * 100));
+
+        const countEl = document.getElementById('stu-locked-count');
+        const progEl = document.getElementById('stu-locked-progress');
+        const timeEl = document.getElementById('stu-locked-time');
+        if (countEl) {
+          countEl.textContent = answeredCount >= total
+            ? `✅ Tothom ha respost (${answeredCount}/${total})`
+            : `${answeredCount} / ${total} alumnes han respost`;
+        }
+        if (progEl) progEl.style.width = `${pct}%`;
+        if (timeEl) {
+          const secs = (this.studentLastElapsed || 0).toFixed(1).replace('.', ',');
+          timeEl.textContent = `Temps de resposta: ${secs} s`;
+        }
       },
 
       renderStudentQuestion() {
@@ -2023,15 +2070,26 @@
         const grid = document.getElementById('stu-options-grid');
         grid.innerHTML = q.options.map((opt, idx) => {
           const st = KAHOOT_STYLES[idx];
+          const isSelected = alreadyAnswered && this.studentLastChoice === idx;
+          const isDimmed = alreadyAnswered && this.studentLastChoice !== idx;
+          const stateCls = isSelected
+            ? 'ring-4 ring-[#00f0ff] scale-[1.02] brightness-110 z-10'
+            : (isDimmed ? 'opacity-25 scale-[0.97]' : '');
+          const badgeHtml = isSelected
+            ? `<span class="ml-auto flex-shrink-0 font-mono-num text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-950/80 text-[#00f0ff] border border-[#00f0ff]/60">La teva resposta ✓</span>`
+            : '';
           return `
-            <button type="button" ${alreadyAnswered || this.roomData.paused ? 'disabled' : ''}
+            <button type="button" data-opt-idx="${idx}" ${alreadyAnswered || this.roomData.paused ? 'disabled' : ''}
               onclick="app.submitStudentAnswer(${idx})"
-              class="btn-3d ${st.cls} text-white rounded-2xl p-5 sm:p-6 text-left shadow-xl flex items-center gap-4 min-h-[84px]">
+              class="btn-3d ${st.cls} ${stateCls} text-white rounded-2xl p-5 sm:p-6 text-left shadow-xl flex items-center gap-4 min-h-[84px]">
               <span class="w-10 h-10 rounded-xl bg-black/25 flex items-center justify-center font-game font-bold text-xl flex-shrink-0">${st.shape}</span>
               <span class="font-bold text-base sm:text-lg leading-snug">${opt}</span>
+              ${badgeHtml}
             </button>
           `;
         }).join('');
+
+        if (alreadyAnswered) this.updateStudentLockedProgress();
         this.startStudentTimer();
       },
 
@@ -2053,6 +2111,12 @@
             bar.className = "h-full bg-gradient-to-r from-[#00f0ff] to-sky-500 transition-all duration-200";
             num.className = "flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center";
           }
+
+          // Efecte de tensió al botó bloquejat quan queden < 5 segons
+          if (this.studentAnsweredQIndex === this.roomData.qIndex && this.studentLastChoice >= 0) {
+            const chosenBtn = document.querySelector(`#stu-options-grid button[data-opt-idx="${this.studentLastChoice}"]`);
+            if (chosenBtn) chosenBtn.classList.toggle('locked-tension', rem > 0 && rem <= 5);
+          }
         }, 200);
       },
 
@@ -2063,6 +2127,7 @@
 
         const q = this.roomData.questions[qIdx];
         const elapsed = Math.min(this.roomData.timePerQ, (Date.now() - this.roomData.questionStartAt) / 1000);
+        this.studentLastElapsed = elapsed;
         const isCorrect = choice === q.correct;
         let pts = 0;
         if (isCorrect) {
@@ -2103,8 +2168,7 @@
         }
 
         this.playFx('click');
-        document.querySelectorAll('#stu-options-grid button').forEach(b => b.disabled = true);
-        document.getElementById('stu-waiting-reveal').classList.remove('hidden');
+        this.renderStudentQuestion();
 
         if (useCloud) await setDoc(doc(this.playersCol(this.roomCode), this.student.id), this.student);
       },
