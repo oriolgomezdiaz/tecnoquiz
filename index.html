@@ -331,7 +331,7 @@
           </div>
           <div class="flex items-start justify-between gap-4">
             <h2 id="stu-q-text" class="text-xl sm:text-2xl md:text-[26px] font-bold text-white leading-snug"></h2>
-            <span id="stu-timer-num" class="flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">20</span>
+            <span id="stu-timer-num" class="flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">30</span>
           </div>
           <div id="stu-paused-banner" class="hidden mt-4 p-3 rounded-xl bg-[#ffb703]/20 border border-[#ffb703]/40 text-[#ffb703] font-game font-bold uppercase text-center text-sm">
             ⏸ Partida en pausa pel professor
@@ -527,9 +527,9 @@
                 <div>
                   <label class="block text-xs font-bold text-slate-300 uppercase font-mono-num mb-1.5">Temps per pregunta</label>
                   <select id="cfg-time-per-q" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
-                    <option value="15">15 segons (Ràpid)</option>
-                    <option value="20" selected>20 segons (Estàndard)</option>
-                    <option value="30">30 segons (Tranquil)</option>
+                    <option value="30" selected>30 segons</option>
+                    <option value="45">45 segons</option>
+                    <option value="60">60 segons</option>
                   </select>
                 </div>
                 <div>
@@ -539,6 +539,13 @@
                     <button onclick="app.saveTeacherPin()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs uppercase">Desar</button>
                   </div>
                 </div>
+              </div>
+
+              <div class="mt-4 pt-4 border-t border-slate-800">
+                <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+                  <input type="checkbox" id="cfg-shuffle-per-student" checked class="accent-[#00f0ff] w-4 h-4 rounded" />
+                  <span class="text-sm font-semibold text-slate-200">Barrejar l'ordre de preguntes per alumne (anti-còpia)</span>
+                </label>
               </div>
             </div>
 
@@ -600,7 +607,7 @@
               </div>
               <div class="flex items-center gap-3">
                 <span id="live-q-counter" class="font-mono-num text-sm font-bold text-slate-300">Pregunta 1/1</span>
-                <span id="live-timer-badge" class="w-12 h-12 rounded-xl bg-slate-950 border-2 border-[#00f0ff] text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">20</span>
+                <span id="live-timer-badge" class="w-12 h-12 rounded-xl bg-slate-950 border-2 border-[#00f0ff] text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">30</span>
               </div>
             </div>
 
@@ -958,6 +965,15 @@
       return uid;
     }
 
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
     async function initFirebase() {
       const badge = document.getElementById('conn-badge');
       try {
@@ -1007,7 +1023,7 @@
       unsubPlayers: null,
       timerInterval: null,
       student: null,
-      studentAnsweredQIndex: -1,
+      studentAnsweredStepIndex: -1,
       studentLastChoice: -1,
       studentLastPoints: 0,
       studentLastCorrect: false,
@@ -1055,6 +1071,22 @@
       toggleSound() {
         this.soundOn = !this.soundOn;
         document.getElementById('btn-sound-toggle').textContent = this.soundOn ? '🔊 ON' : '🔇 OFF';
+      },
+
+      buildQuestionOrder(count, shuffle = true) {
+        const indices = Array.from({ length: count }, (_, i) => i);
+        return shuffle ? shuffleArray(indices) : indices;
+      },
+
+      getStudentCanonicalIndex(stepIndex) {
+        const total = this.roomData?.questions?.length || 0;
+        if (total === 0) return 0;
+        const order = this.student?.questionOrder;
+        if (Array.isArray(order) && order.length === total) {
+          const mapped = order[stepIndex];
+          if (typeof mapped === 'number' && mapped >= 0 && mapped < total) return mapped;
+        }
+        return Math.min(stepIndex, total - 1);
       },
 
       normalizeQuestionList(parsed, fallbackMeta = {}) {
@@ -1664,7 +1696,6 @@
             }
           });
 
-          // Forçar reflow per activar la transició FLIP
           void lanes.offsetHeight;
 
           requestAnimationFrame(() => {
@@ -1820,13 +1851,14 @@
       async createNewGame() {
         if (this.questions.length === 0) return this.toast("Primer has de triar o importar un banc de preguntes!");
         const selectedQuestions = [...this.questions];
-        const timePerQ = parseInt(document.getElementById('cfg-time-per-q').value, 10) || 20;
+        const timePerQ = parseInt(document.getElementById('cfg-time-per-q').value, 10) || 30;
+        const shufflePerStudent = Boolean(document.getElementById('cfg-shuffle-per-student')?.checked);
         const code = String(Math.floor(100000 + Math.random() * 900000));
 
         this.roomCode = code;
         this.roomData = {
-          code, status: 'lobby', paused: false, timePerQ, qIndex: 0, questionStartAt: 0,
-          questions: selectedQuestions, createdAt: Date.now()
+          code, status: 'lobby', paused: false, timePerQ, shufflePerStudent,
+          qIndex: 0, questionStartAt: 0, questions: selectedQuestions, createdAt: Date.now()
         };
         this.players = [];
         this.baselineRanks = {};
@@ -2091,9 +2123,18 @@
         const roomSnap = await getDoc(this.roomDoc(code));
         if (!roomSnap.exists()) return this.toast("No existeix cap sala amb aquest codi!");
 
+        const roomData = roomSnap.data();
+        const totalQ = Array.isArray(roomData.questions) ? roomData.questions.length : 0;
+        const shuffle = roomData.shufflePerStudent !== false;
+        const questionOrder = this.buildQuestionOrder(totalQ, shuffle);
+
         const studentId = currentUser?.uid || getOrCreateLocalUid();
         this.roomCode = code;
-        this.student = { id: studentId, name, avatar: this.selectedAvatar, vehicle: this.selectedVehicle, score: 0, streak: 0, correctCount: 0, answers: {} };
+        this.studentAnsweredStepIndex = -1;
+        this.student = {
+          id: studentId, name, avatar: this.selectedAvatar, vehicle: this.selectedVehicle,
+          score: 0, streak: 0, correctCount: 0, answers: {}, questionOrder
+        };
         await setDoc(doc(this.playersCol(code), studentId), this.student);
 
         document.getElementById('stu-hud-avatar').textContent = this.student.avatar;
@@ -2129,17 +2170,22 @@
           const list = [];
           snap.forEach(d => list.push({ id: d.id, ...d.data() }));
           this.players = list;
+          const me = list.find(p => p.id === this.student?.id);
+          if (me && Array.isArray(me.questionOrder) && this.student) {
+            this.student.questionOrder = me.questionOrder;
+          }
           this.updateStudentLockedProgress();
         }, (err) => console.warn(err));
       },
 
       updateStudentLockedProgress() {
         if (!this.roomData || this.roomData.status !== 'playing') return;
-        const qIdx = this.roomData.qIndex;
-        if (this.studentAnsweredQIndex !== qIdx) return;
+        const stepIdx = this.roomData.qIndex;
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        if (this.studentAnsweredStepIndex !== stepIdx) return;
 
         const total = Math.max(1, this.players.length);
-        const answeredCount = this.players.filter(p => p.answers?.[qIdx] !== undefined).length;
+        const answeredCount = this.players.filter(p => p.answers?.[canonicalQIdx] !== undefined).length;
         const pct = Math.min(100, Math.round((answeredCount / total) * 100));
 
         const countEl = document.getElementById('stu-locked-count');
@@ -2158,16 +2204,17 @@
       },
 
       renderStudentQuestion() {
-        const qIdx = this.roomData.qIndex;
-        const q = this.roomData.questions[qIdx];
+        const stepIdx = this.roomData.qIndex;
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        const q = this.roomData.questions[canonicalQIdx];
         this.showStudentStage('stu-stage-question');
         document.getElementById('stu-q-block').textContent = q.materia || q.tema || 'TecnoQuiz';
-        document.getElementById('stu-q-final-badge').classList.toggle('hidden', qIdx !== this.roomData.questions.length - 1);
-        document.getElementById('stu-q-counter').textContent = `Pregunta ${qIdx + 1}/${this.roomData.questions.length}`;
+        document.getElementById('stu-q-final-badge').classList.toggle('hidden', stepIdx !== this.roomData.questions.length - 1);
+        document.getElementById('stu-q-counter').textContent = `Pregunta ${stepIdx + 1}/${this.roomData.questions.length}`;
         document.getElementById('stu-q-text').textContent = q.text;
         document.getElementById('stu-paused-banner').classList.toggle('hidden', !this.roomData.paused);
 
-        const alreadyAnswered = this.studentAnsweredQIndex === qIdx;
+        const alreadyAnswered = this.studentAnsweredStepIndex === stepIdx;
         document.getElementById('stu-waiting-reveal').classList.toggle('hidden', !alreadyAnswered);
 
         const grid = document.getElementById('stu-options-grid');
@@ -2215,7 +2262,7 @@
             num.className = "flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center";
           }
 
-          if (this.studentAnsweredQIndex === this.roomData.qIndex && this.studentLastChoice >= 0) {
+          if (this.studentAnsweredStepIndex === this.roomData.qIndex && this.studentLastChoice >= 0) {
             const chosenBtn = document.querySelector(`#stu-options-grid button[data-opt-idx="${this.studentLastChoice}"]`);
             if (chosenBtn) chosenBtn.classList.toggle('locked-tension', rem > 0 && rem <= 5);
           }
@@ -2223,11 +2270,12 @@
       },
 
       async submitStudentAnswer(choice) {
-        const qIdx = this.roomData.qIndex;
-        if (this.studentAnsweredQIndex === qIdx || this.roomData.paused) return;
-        this.studentAnsweredQIndex = qIdx;
+        const stepIdx = this.roomData.qIndex;
+        if (this.studentAnsweredStepIndex === stepIdx || this.roomData.paused) return;
+        this.studentAnsweredStepIndex = stepIdx;
 
-        const q = this.roomData.questions[qIdx];
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        const q = this.roomData.questions[canonicalQIdx];
         const elapsed = Math.min(this.roomData.timePerQ, (Date.now() - this.roomData.questionStartAt) / 1000);
         this.studentLastElapsed = elapsed;
         const isCorrect = choice === q.correct;
@@ -2244,7 +2292,7 @@
           this.student.streak = (this.student.streak || 0) + 1;
           const streakBonus = Math.min(300, (this.student.streak - 1) * 100);
 
-          const isLastQ = qIdx === this.roomData.questions.length - 1;
+          const isLastQ = stepIdx === this.roomData.questions.length - 1;
           const multiplier = isLastQ ? 2 : 1;
 
           pts = (basePts + speedBonus + streakBonus) * multiplier;
@@ -2257,7 +2305,7 @@
         this.studentLastChoice = choice;
         this.studentLastPoints = pts;
         this.studentLastCorrect = isCorrect;
-        this.student.answers[qIdx] = { choice, isCorrect, pts };
+        this.student.answers[canonicalQIdx] = { choice, isCorrect, pts, stepIndex: stepIdx };
 
         document.getElementById('stu-hud-score').textContent = this.student.score.toLocaleString('ca-ES');
         const streakEl = document.getElementById('stu-hud-streak');
@@ -2276,11 +2324,12 @@
       },
 
       renderStudentFeedback() {
-        const qIdx = this.roomData.qIndex;
-        const q = this.roomData.questions[qIdx];
+        const stepIdx = this.roomData.qIndex;
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        const q = this.roomData.questions[canonicalQIdx];
         const card = document.getElementById('stu-stage-feedback');
         const tag = document.getElementById('stu-fb-tag');
-        const answered = this.studentAnsweredQIndex === qIdx;
+        const answered = this.studentAnsweredStepIndex === stepIdx;
         const ok = answered && this.studentLastCorrect;
 
         if (ok) {
@@ -2306,7 +2355,7 @@
         const sorted = this.getRankedPlayers();
         const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
         document.getElementById('stu-fb-rank').textContent = rank > 0 ? `Posició actual: #${rank} de ${sorted.length}` : '';
-        this.renderStudentRaceMini(qIdx);
+        this.renderStudentRaceMini(canonicalQIdx);
         this.showStudentStage('stu-stage-feedback');
       },
 
