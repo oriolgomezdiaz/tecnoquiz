@@ -146,6 +146,21 @@
       display: inline-block;
       animation: flamePulse 0.45s ease-in-out infinite;
     }
+
+    /* Animació FLIP de classificació */
+    .race-row-flip {
+      transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), border-color 350ms ease, background-color 350ms ease, box-shadow 350ms ease;
+      will-change: transform;
+    }
+    .race-up {
+      border-color: rgba(16, 185, 129, 0.75) !important;
+      background-color: rgba(6, 78, 59, 0.38) !important;
+      box-shadow: 0 0 22px -6px rgba(16, 185, 129, 0.55);
+    }
+    .race-down {
+      border-color: rgba(244, 63, 94, 0.65) !important;
+      background-color: rgba(136, 19, 55, 0.26) !important;
+    }
   </style>
 </head>
 <body class="arena-bg text-slate-100 antialiased flex flex-col">
@@ -271,7 +286,6 @@
 
     <!-- VISTA 3: JOC ALUMNE -->
     <section id="view-student-game" class="hidden animate-fade-in max-w-4xl mx-auto">
-      <!-- HUD Gamificat -->
       <div class="glass-panel rounded-2xl px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div id="stu-hud-avatar" class="w-11 h-11 rounded-xl bg-slate-900 border-2 border-[#00f0ff]/60 flex items-center justify-center text-2xl">🤖</div>
@@ -291,7 +305,6 @@
         </div>
       </div>
 
-      <!-- Lobby Alumne -->
       <div id="stu-stage-lobby" class="glass-panel rounded-3xl p-8 sm:p-12 text-center">
         <div class="w-24 h-24 mx-auto rounded-3xl bg-[#00f0ff]/15 border-2 border-[#00f0ff] flex items-center justify-center text-5xl mb-5 neon-cyan animate-bounce" id="stu-lobby-avatar">🚀</div>
         <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase mb-2">T'has unit!</h2>
@@ -304,7 +317,6 @@
         </div>
       </div>
 
-      <!-- Pregunta Alumne -->
       <div id="stu-stage-question" class="hidden space-y-4">
         <div class="glass-panel rounded-3xl p-5 sm:p-7">
           <div class="flex items-center justify-between gap-2 mb-3">
@@ -331,7 +343,6 @@
           Dreceres de teclat: <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">1/A</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">2/B</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">3/C</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">4/D</kbd>
         </p>
 
-        <!-- Targeta dinàmica LOCKED IN -->
         <div id="stu-waiting-reveal" class="hidden animate-pop-in glass-panel border border-[#00f0ff]/40 rounded-2xl p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -351,7 +362,6 @@
         </div>
       </div>
 
-      <!-- Feedback Alumne -->
       <div id="stu-stage-feedback" class="hidden animate-pop-in rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2">
         <div id="stu-fb-icon" class="text-6xl mb-3">🎉</div>
         <div id="stu-fb-tag" class="inline-block font-mono-num text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full mb-2"></div>
@@ -372,7 +382,6 @@
         </div>
       </div>
 
-      <!-- Final Alumne -->
       <div id="stu-stage-final" class="hidden animate-fade-in glass-panel rounded-3xl p-6 sm:p-10 text-center">
         <div class="text-6xl mb-3">🏆</div>
         <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase mb-1">Partida finalitzada!</h2>
@@ -387,7 +396,6 @@
 
     <!-- VISTA 4: BACKOFFICE PROFESSOR -->
     <section id="view-teacher" class="hidden animate-fade-in space-y-5">
-      <!-- Barra superior de pestanyes + estat del banc actiu -->
       <div class="glass-panel flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-2xl">
         <div class="flex flex-wrap gap-2">
           <button id="tab-btn-game" onclick="app.switchTeacherTab('game')" class="px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-[#00f0ff] text-slate-950 shadow transition">
@@ -407,13 +415,8 @@
         </div>
       </div>
 
-      <!-- PESTANYA 1: CREAR / CONTROLAR PARTIDA -->
       <div id="teacher-tab-game" class="space-y-5">
-
-        <!-- ASSISTENT DE 2 PASSOS -->
         <div id="teacher-setup-panel" class="space-y-5">
-
-          <!-- PAS 1: SELECCIÓ DE BANC -->
           <div id="step-1-bank-card" class="glass-panel rounded-2xl p-6 transition border-2 border-[#00f0ff]/40">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div class="flex items-center gap-3">
@@ -428,7 +431,6 @@
               </button>
             </div>
 
-            <!-- Resum compacte quan està col·lapsat -->
             <div id="active-bank-summary" class="hidden flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 border border-[#00f0ff]/30 rounded-xl p-4">
               <div>
                 <div class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">Banc actiu</div>
@@ -445,7 +447,6 @@
               </div>
             </div>
 
-            <!-- Selector del manifest + alternatives -->
             <div id="bank-picker-body" class="space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
                 <div>
@@ -508,7 +509,6 @@
             </div>
           </div>
 
-          <!-- PAS 2: CONFIGURACIÓ DE SALA -->
           <div id="step-2-room-card" class="grid grid-cols-1 lg:grid-cols-3 gap-5 opacity-45 pointer-events-none transition">
             <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
               <div class="flex items-center gap-3 mb-4">
@@ -562,7 +562,6 @@
           </div>
         </div>
 
-        <!-- LOBBY PROFESSOR -->
         <div id="teacher-lobby-panel" class="hidden glass-panel rounded-3xl p-6 sm:p-8">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
             <div class="flex flex-col items-center justify-center bg-slate-950/70 rounded-2xl p-6 border border-slate-800">
@@ -591,7 +590,6 @@
           </div>
         </div>
 
-        <!-- CONTROL EN DIRECTE PROFESSOR -->
         <div id="teacher-live-panel" class="hidden space-y-5">
           <div class="glass-panel rounded-3xl p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -614,12 +612,13 @@
               <p id="live-explanation-text" class="font-medium"></p>
             </div>
 
-            <!-- Cursa de Relleus -->
+            <!-- Cursa de Relleus amb transició FLIP -->
             <div id="teacher-race-box" class="hidden mb-6 rounded-2xl bg-slate-950/90 text-white p-5 border border-[#00f0ff]/25">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2.5">
                   <span class="text-lg">🚀</span>
                   <h3 class="font-game font-bold text-base sm:text-lg tracking-wide uppercase">Cursa de Relleus · Classificació en directe</h3>
+                  <span id="teacher-race-phase" class="font-mono-num text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10"></span>
                 </div>
                 <span id="teacher-race-climber" class="font-mono-num text-xs font-bold px-3 py-1 rounded-full bg-[#ffb703]/15 text-[#ffb703] border border-[#ffb703]/30"></span>
               </div>
@@ -646,7 +645,6 @@
           </div>
         </div>
 
-        <!-- PODI FINAL PROFESSOR -->
         <div id="teacher-podium-panel" class="hidden glass-panel rounded-3xl p-6 sm:p-8 space-y-8">
           <div class="text-center">
             <span class="font-mono-num text-xs font-bold uppercase tracking-widest text-[#ffb703]">Final de partida · Ranking Arena</span>
@@ -681,7 +679,6 @@
         </div>
       </div>
 
-      <!-- PESTANYA 2: BANC DE PREGUNTES -->
       <div id="teacher-tab-bank" class="hidden space-y-5">
         <div class="glass-panel rounded-2xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 flex-1">
@@ -757,7 +754,7 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[11px] font-mono-num text-slate-500">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span>Autor: <span class="text-slate-400">Oriol Gómez Díaz</span></span>
-        <span>Contacte: <a href="mailto:oriolgomezdiaz@protonmail.com" class="hover:text-[#00f0ff] transition">oriolgomezdiaz@protonmail.com</a></span>
+        <span>Contacte: <a href="mailto:oriolgomezdiaz@pronmail.com" class="hover:text-[#00f0ff] transition">oriolgomezdiaz@pronmail.com</a></span>
         <span>Web: <a href="https://oriolgomezdiaz.cat" target="_blank" rel="noopener noreferrer" class="hover:text-[#00f0ff] transition">oriolgomezdiaz.cat</a></span>
       </div>
       <div class="text-slate-600">
@@ -766,7 +763,7 @@
     </div>
   </footer>
 
-  <!-- Modal PIN Professor -->
+  <!-- Modals -->
   <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-panel rounded-3xl max-w-sm w-full p-6 animate-pop-in">
       <h3 class="font-game font-bold text-2xl text-white mb-1">Accés Professor</h3>
@@ -780,7 +777,6 @@
     </div>
   </div>
 
-  <!-- Modal Afegir/Editar Pregunta -->
   <div id="modal-question" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 my-8 animate-pop-in">
       <h3 id="modal-q-title" class="font-game font-bold text-xl text-white mb-4">Nova pregunta</h3>
@@ -846,7 +842,6 @@
     </div>
   </div>
 
-  <!-- Modal Ajuda Format CSV -->
   <div id="modal-csv-help" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-panel rounded-3xl max-w-lg w-full p-6 animate-pop-in space-y-4">
       <div class="flex items-center justify-between">
@@ -870,7 +865,6 @@
     </div>
   </div>
 
-  <!-- Modal Vista Prèvia i Validació d'Importació (CSV / JSON) -->
   <div id="modal-import-preview" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 my-8 animate-pop-in space-y-4">
       <div class="flex items-center justify-between">
@@ -878,7 +872,6 @@
         <button onclick="app.closeModal('modal-import-preview')" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
       </div>
 
-      <!-- Metadades del banc per desar a Firestore -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
         <div>
           <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Curs</label>
@@ -898,13 +891,8 @@
         </div>
       </div>
 
-      <!-- Resum de validació -->
       <div id="imp-summary-bar" class="flex flex-wrap items-center gap-2 text-xs font-mono-num font-bold"></div>
-
-      <!-- Llista d'errors (si n'hi ha) -->
       <div id="imp-errors-box" class="hidden max-h-36 overflow-y-auto bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 text-xs text-rose-200 space-y-1 font-mono-num"></div>
-
-      <!-- Mostra de les primeres preguntes vàlides -->
       <div id="imp-sample-box" class="max-h-44 overflow-y-auto space-y-2"></div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
@@ -921,7 +909,6 @@
     </div>
   </div>
 
-  <!-- Toast de notificació -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 border border-[#00f0ff]/40 text-white font-game font-bold text-sm shadow-2xl"></div>
 
   <script type="module">
@@ -1009,7 +996,10 @@
       pendingImport: null,
       selectedAvatar: AVATARS[0],
       selectedVehicle: VEHICLES[0].icon,
-      prevRanks: {},
+      baselineRanks: {},
+      baselineScores: {},
+      raceAnimatedForQ: -1,
+      raceFlipTimer: null,
       roomCode: null,
       roomData: null,
       players: [],
@@ -1041,7 +1031,6 @@
         initFirebase();
       },
 
-      // --- So sintetitzat opcional amb Tone.js ---
       playFx(type) {
         if (!this.soundOn || typeof Tone === 'undefined') return;
         try {
@@ -1068,7 +1057,6 @@
         document.getElementById('btn-sound-toggle').textContent = this.soundOn ? '🔊 ON' : '🔇 OFF';
       },
 
-      // --- Normalitzador de preguntes ---
       normalizeQuestionList(parsed, fallbackMeta = {}) {
         const rawList = Array.isArray(parsed)
           ? parsed
@@ -1107,7 +1095,6 @@
         }).filter(q => q.text.trim() !== "");
       },
 
-      // --- Sincronització UX del banc actiu i assistent de 2 passos ---
       syncBankUX() {
         const hasBank = Array.isArray(this.questions) && this.questions.length > 0;
         document.getElementById('bank-count-badge').textContent = this.questions.length;
@@ -1165,7 +1152,6 @@
         this.syncBankUX();
       },
 
-      // --- Bancs compartits a Firestore (bancs/{bankId}) ---
       banksCol() { return collection(db, 'bancs'); },
 
       getAllAvailablePackages() {
@@ -1233,7 +1219,6 @@
         this.renderRepoPackageSelect();
       },
 
-      // --- Manifest ---
       async loadManifestPackages() {
         const pkgSelects = [document.getElementById('step1-package-select'), document.getElementById('repo-package-select')];
         try {
@@ -1400,7 +1385,6 @@
         this.toast("Banc descarregat. Tria un paquet al Pas 1.");
       },
 
-      // --- UI Helpers ---
       showView(id) {
         ['view-home', 'view-student-join', 'view-student-game', 'view-teacher'].forEach(v => {
           document.getElementById(v).classList.toggle('hidden', v !== id);
@@ -1429,6 +1413,7 @@
         if (this.unsubRoom) { this.unsubRoom(); this.unsubRoom = null; }
         if (this.unsubPlayers) { this.unsubPlayers(); this.unsubPlayers = null; }
         clearInterval(this.timerInterval);
+        clearTimeout(this.raceFlipTimer);
       },
 
       roomDoc(code) { return doc(db, 'sales', code); },
@@ -1505,8 +1490,8 @@
         });
       },
 
-      getRankedPlayers() {
-        return [...this.players].sort((a, b) => {
+      getRankedPlayers(sourcePlayers = this.players) {
+        return [...sourcePlayers].sort((a, b) => {
           const scoreDiff = (b.score || 0) - (a.score || 0);
           if (scoreDiff !== 0) return scoreDiff;
           const correctDiff = (b.correctCount || 0) - (a.correctCount || 0);
@@ -1515,7 +1500,19 @@
         });
       },
 
-      getRaceStandings(qIdx) {
+      captureBaselineRanks() {
+        const ranked = this.getRankedPlayers();
+        const ranks = {};
+        const scores = {};
+        ranked.forEach((p, idx) => {
+          ranks[p.id] = idx + 1;
+          scores[p.id] = p.score || 0;
+        });
+        this.baselineRanks = ranks;
+        this.baselineScores = scores;
+      },
+
+      getRaceStandings(qIdx, rankMap = this.baselineRanks) {
         const ranked = this.getRankedPlayers();
         const leaderScore = Math.max(1, ranked[0]?.score || 1);
         const currentRanks = {};
@@ -1525,8 +1522,9 @@
         const items = ranked.map((p, idx) => {
           const rank = idx + 1;
           currentRanks[p.id] = rank;
-          const prevRank = this.prevRanks[p.id];
-          const delta = prevRank ? (prevRank - rank) : 0;
+          const prevRank = rankMap?.[p.id];
+          const isNew = prevRank === undefined;
+          const delta = isNew ? 0 : (prevRank - rank);
           if (delta > bestDelta) {
             bestDelta = delta;
             bestClimber = { name: p.name, delta };
@@ -1535,13 +1533,18 @@
           const gained = ans?.pts || 0;
           const hit = Boolean(ans?.isCorrect);
           const pct = Math.max(6, Math.min(94, Math.round(((p.score || 0) / leaderScore) * 90) + 4));
+          const prevPct = Math.max(6, Math.min(94, Math.round(((this.baselineScores?.[p.id] ?? p.score ?? 0) / leaderScore) * 90) + 4));
           return {
             ...p,
             rank,
+            prevRank,
+            isNew,
             delta,
             gained,
             hit,
             pct,
+            prevPct,
+            prevScore: this.baselineScores?.[p.id] ?? p.score ?? 0,
             gap: Math.max(0, (ranked[0]?.score || 0) - (p.score || 0))
           };
         });
@@ -1549,11 +1552,65 @@
         return { items, currentRanks, bestClimber };
       },
 
-      renderTeacherRace(qIdx) {
+      buildRaceRowHtml(p, mode = 'final') {
+        const isPrev = mode === 'prev';
+        const displayRank = isPrev ? (p.prevRank || p.rank) : p.rank;
+        const displayScore = isPrev ? p.prevScore : (p.score || 0);
+        const displayPct = isPrev ? p.prevPct : p.pct;
+
+        let deltaBadge = '';
+        let rowStateCls = 'border-slate-800 bg-slate-900/90';
+
+        if (isPrev) {
+          deltaBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">ABANS</span>`;
+        } else if (p.isNew) {
+          deltaBadge = `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-[#00f0ff]/15 text-[#00f0ff]">NOU</span>`;
+        } else if (p.delta > 0) {
+          deltaBadge = `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">▲ +${p.delta}</span>`;
+          rowStateCls = 'race-up';
+        } else if (p.delta < 0) {
+          deltaBadge = `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/40">▼ ${p.delta}</span>`;
+          rowStateCls = 'race-down';
+        } else {
+          deltaBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">=</span>`;
+        }
+
+        const trail = (!isPrev && p.hit)
+          ? `<span class="flame-trail text-sm">${(p.streak || 0) >= 2 ? '🔥🔥' : '⚡'}</span>`
+          : '';
+        const gainedText = (!isPrev && p.gained > 0)
+          ? `<span class="text-emerald-300 font-black">+${p.gained}</span>`
+          : `<span class="text-slate-500">${isPrev ? '' : '+0'}</span>`;
+
+        return `
+          <div data-player-id="${p.id}" class="race-row-flip relative rounded-xl border px-3 py-2 overflow-hidden ${rowStateCls}">
+            <div class="race-track-bg absolute inset-0 opacity-45 pointer-events-none"></div>
+            <div class="relative z-10 flex items-center gap-3">
+              <span class="w-7 text-center font-mono-num text-xs font-black text-[#ffb703]">#${displayRank}</span>
+              <div class="flex-1 relative h-8 flex items-center">
+                <div class="transition-all duration-700 ease-out inline-flex items-center gap-1.5 bg-slate-950 border border-[#00f0ff]/30 rounded-full px-2.5 py-1 shadow-md"
+                  style="margin-left: ${Math.max(0, (displayPct - 6) * 0.72)}%">
+                  ${trail}
+                  <span class="text-base leading-none">${p.vehicle || '🚀'}</span>
+                  <span class="font-game font-bold text-xs text-white whitespace-nowrap">${p.name}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 font-mono-num text-xs flex-shrink-0">
+                ${deltaBadge}
+                ${gainedText}
+                <span class="font-black text-[#00f0ff] w-16 text-right">${displayScore}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderTeacherRace(qIdx, { animateFlip = false } = {}) {
         const box = document.getElementById('teacher-race-box');
         const lanes = document.getElementById('teacher-race-lanes');
         const overflow = document.getElementById('teacher-race-overflow');
         const climberBadge = document.getElementById('teacher-race-climber');
+        const phaseBadge = document.getElementById('teacher-race-phase');
         if (!box || !lanes) return;
 
         if (this.players.length === 0) {
@@ -1561,7 +1618,9 @@
           return;
         }
 
-        const { items, currentRanks, bestClimber } = this.getRaceStandings(qIdx);
+        clearTimeout(this.raceFlipTimer);
+
+        const { items, bestClimber } = this.getRaceStandings(qIdx, this.baselineRanks);
         const top = items.slice(0, 8);
         const rest = items.slice(8);
 
@@ -1569,50 +1628,69 @@
           ? `📈 Remuntada: ${bestClimber.name} (+${bestClimber.delta})`
           : `🏁 ${items.length} corredors en pista`;
 
-        lanes.innerHTML = top.map(p => {
-          const deltaBadge = p.delta > 0
-            ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">▲ +${p.delta}</span>`
-            : (p.delta < 0 ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">▼ ${p.delta}</span>` : '');
-          const trail = p.hit
-            ? `<span class="flame-trail text-sm">${(p.streak || 0) >= 2 ? '🔥🔥' : '⚡'}</span>`
-            : '';
-          const gainedText = p.gained > 0 ? `<span class="text-emerald-300 font-black">+${p.gained}</span>` : `<span class="text-slate-500">+0</span>`;
-          return `
-            <div class="relative rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 overflow-hidden">
-              <div class="race-track-bg absolute inset-0 opacity-45 pointer-events-none"></div>
-              <div class="relative z-10 flex items-center gap-3">
-                <span class="w-7 text-center font-mono-num text-xs font-black text-[#ffb703]">#${p.rank}</span>
-                <div class="flex-1 relative h-8 flex items-center">
-                  <div class="transition-all duration-700 ease-out inline-flex items-center gap-1.5 bg-slate-950 border border-[#00f0ff]/30 rounded-full px-2.5 py-1 shadow-md"
-                    style="margin-left: ${Math.max(0, (p.pct - 6) * 0.72)}%">
-                    ${trail}
-                    <span class="text-base leading-none">${p.vehicle || '🚀'}</span>
-                    <span class="font-game font-bold text-xs text-white whitespace-nowrap">${p.name}</span>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2 font-mono-num text-xs flex-shrink-0">
-                  ${deltaBadge}
-                  ${gainedText}
-                  <span class="font-black text-[#00f0ff] w-16 text-right">${p.score || 0}</span>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
+        const renderOverflow = () => {
+          if (rest.length > 0) {
+            overflow.classList.remove('hidden');
+            overflow.innerHTML = rest.map(p => `
+              <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 font-semibold">
+                #${p.rank} ${p.vehicle || '🚀'} ${p.name} (${p.score || 0})
+              </span>
+            `).join('');
+          } else {
+            overflow.classList.add('hidden');
+          }
+        };
 
-        if (rest.length > 0) {
-          overflow.classList.remove('hidden');
-          overflow.innerHTML = rest.map(p => `
-            <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 font-semibold">
-              #${p.rank} ${p.vehicle || '🚀'} ${p.name} (${p.score || 0})
-            </span>
-          `).join('');
-        } else {
-          overflow.classList.add('hidden');
-        }
+        const applyFinalOrderWithFlip = () => {
+          const firstRects = new Map();
+          lanes.querySelectorAll('[data-player-id]').forEach(el => {
+            firstRects.set(el.dataset.playerId, el.getBoundingClientRect().top);
+          });
+
+          if (phaseBadge) phaseBadge.textContent = 'Classificació actualitzada';
+          lanes.innerHTML = top.map(p => this.buildRaceRowHtml(p, 'final')).join('');
+          renderOverflow();
+
+          const elements = Array.from(lanes.querySelectorAll('[data-player-id]'));
+          elements.forEach(el => {
+            const id = el.dataset.playerId;
+            const prevTop = firstRects.get(id);
+            if (prevTop === undefined) return;
+            const newTop = el.getBoundingClientRect().top;
+            const deltaY = prevTop - newTop;
+            if (Math.abs(deltaY) > 1) {
+              el.style.transition = 'none';
+              el.style.transform = `translateY(${deltaY}px)`;
+            }
+          });
+
+          // Forçar reflow per activar la transició FLIP
+          void lanes.offsetHeight;
+
+          requestAnimationFrame(() => {
+            elements.forEach(el => {
+              el.style.transition = '';
+              el.style.transform = '';
+            });
+          });
+        };
 
         box.classList.remove('hidden');
-        this.prevRanks = currentRanks;
+
+        const shouldAnimate = animateFlip && this.raceAnimatedForQ !== qIdx && Object.keys(this.baselineRanks).length > 0;
+        if (shouldAnimate) {
+          this.raceAnimatedForQ = qIdx;
+          const prevOrdered = [...top].sort((a, b) => (a.prevRank ?? 999) - (b.prevRank ?? 999));
+          if (phaseBadge) phaseBadge.textContent = 'Abans de la pregunta';
+          lanes.innerHTML = prevOrdered.map(p => this.buildRaceRowHtml(p, 'prev')).join('');
+          renderOverflow();
+
+          this.raceFlipTimer = setTimeout(() => {
+            applyFinalOrderWithFlip();
+          }, 550);
+        } else {
+          applyFinalOrderWithFlip();
+        }
       },
 
       renderStudentRaceMini(qIdx) {
@@ -1620,7 +1698,7 @@
         const gapEl = document.getElementById('stu-race-gap');
         if (!container || !this.student) return;
 
-        const { items } = this.getRaceStandings(qIdx);
+        const { items } = this.getRaceStandings(qIdx, this.baselineRanks);
         const myIdx = items.findIndex(p => p.id === this.student.id);
         if (myIdx === -1) {
           container.innerHTML = '';
@@ -1634,10 +1712,11 @@
 
         container.innerHTML = windowItems.map(p => {
           const isMe = p.id === this.student.id;
+          const deltaTxt = p.delta > 0 ? ` ▲+${p.delta}` : (p.delta < 0 ? ` ▼${p.delta}` : '');
           return `
             <div class="rounded-xl px-3 py-2 flex items-center justify-between gap-2 ${isMe ? 'bg-white/20 ring-2 ring-[#ffb703]' : 'bg-white/5'}">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="font-mono-num text-xs font-black text-[#ffb703]">#${p.rank}</span>
+                <span class="font-mono-num text-xs font-black text-[#ffb703]">#${p.rank}${deltaTxt}</span>
                 <span class="text-lg leading-none">${p.vehicle || '🚀'}</span>
                 <span class="font-game font-bold text-sm truncate">${p.name}${isMe ? ' (Tu)' : ''}</span>
               </div>
@@ -1750,7 +1829,9 @@
           questions: selectedQuestions, createdAt: Date.now()
         };
         this.players = [];
-        this.prevRanks = {};
+        this.baselineRanks = {};
+        this.baselineScores = {};
+        this.raceAnimatedForQ = -1;
 
         if (useCloud) {
           try {
@@ -1786,6 +1867,9 @@
           this.players = list;
           this.renderLobbyPlayers();
           this.updateLiveStats();
+          if (this.roomData?.status === 'reveal') {
+            this.renderTeacherRace(this.roomData.qIndex, { animateFlip: false });
+          }
         }, (err) => console.warn(err));
       },
 
@@ -1809,6 +1893,8 @@
 
       async startGame() {
         if (!this.roomData) return;
+        this.captureBaselineRanks();
+        this.raceAnimatedForQ = -1;
         this.roomData.status = 'playing';
         this.roomData.qIndex = 0;
         this.roomData.paused = false;
@@ -1900,12 +1986,13 @@
 
       async revealResults() {
         if (!this.roomData) return;
+        const wasAlreadyReveal = this.roomData.status === 'reveal';
         this.roomData.status = 'reveal';
         const q = this.roomData.questions[this.roomData.qIndex];
         document.getElementById('live-explanation-text').textContent = q.explanation;
         document.getElementById('live-explanation-box').classList.remove('hidden');
         this.updateLiveStats();
-        this.renderTeacherRace(this.roomData.qIndex);
+        this.renderTeacherRace(this.roomData.qIndex, { animateFlip: !wasAlreadyReveal });
         if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { status: 'reveal' });
       },
 
@@ -1916,6 +2003,7 @@
           await this.finishGame();
           return;
         }
+        this.captureBaselineRanks();
         this.roomData.qIndex = nextIdx;
         this.roomData.status = 'playing';
         this.roomData.paused = false;
@@ -2127,7 +2215,6 @@
             num.className = "flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center";
           }
 
-          // Efecte de tensió al botó bloquejat quan queden < 5 segons
           if (this.studentAnsweredQIndex === this.roomData.qIndex && this.studentLastChoice >= 0) {
             const chosenBtn = document.querySelector(`#stu-options-grid button[data-opt-idx="${this.studentLastChoice}"]`);
             if (chosenBtn) chosenBtn.classList.toggle('locked-tension', rem > 0 && rem <= 5);
