@@ -1,31 +1,2856 @@
-async cancelGame() {
-  const code = this.roomCode;
-  this.cleanupListeners();
-
-  if (this.roomData) {
-    this.roomData.status = 'cancelled';
-    this.roomData.paused = false;
-  }
-
-  if (useCloud && code) {
-    try {
-      await updateDoc(this.roomDoc(code), {
-        status: 'cancelled',
-        paused: false,
-        cancelledAt: Date.now()
-      });
-    } catch (e) {
-      console.warn("No s'ha pogut marcar la sala com a cancel·lada:", e.message);
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TecnoQuiz Arena · IES s'Arenal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Chakra Petch (joc), Inter (lectura), JetBrains Mono (dades) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- Tone.js (so sintetitzat opcional) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            game: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-arena: #0b0f19;
+      --neon-cyan: #00f0ff;
+      --neon-magenta: #ff2a85;
+      --neon-amber: #ffb703;
+      --neon-emerald: #10b981;
     }
-  }
 
-  this.roomCode = null;
-  this.roomData = null;
-  this.players = [];
-  this.baselineRanks = {};
-  this.baselineScores = {};
-  this.raceAnimatedForQ = -1;
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-arena);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
 
-  this.showTeacherPanel('teacher-setup-panel');
-  this.toast("Partida cancel·lada. S'ha notificat als alumnes.");
-},
+    /* Fons Arena Esports amb rejilla de perspectiva subtil i halos de neó */
+    .arena-bg {
+      background-color: #0b0f19;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(0, 240, 255, 0.16), transparent 65%),
+        radial-gradient(ellipse 65% 45% at 92% 88%, rgba(255, 42, 133, 0.13), transparent 60%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    .font-game { font-family: 'Chakra Petch', system-ui, sans-serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* Glassmorphism fosc */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 45px -18px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Botons 3D tàctils */
+    .btn-3d {
+      transition: transform 90ms ease, border-bottom-width 90ms ease, filter 120ms ease, opacity 180ms ease;
+    }
+    .btn-3d:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      border-bottom-width: 2px !important;
+    }
+    .btn-3d:disabled {
+      cursor: not-allowed;
+    }
+
+    .kahoot-red { background: linear-gradient(180deg, #ff2a85 0%, #be123c 100%); border-bottom: 6px solid #881337; }
+    .kahoot-blue { background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%); border-bottom: 6px solid #0c4a6e; }
+    .kahoot-yellow { background: linear-gradient(180deg, #ffb703 0%, #b45309 100%); border-bottom: 6px solid #78350f; }
+    .kahoot-green { background: linear-gradient(180deg, #10b981 0%, #047857 100%); border-bottom: 6px solid #064e3b; }
+
+    .neon-cyan { box-shadow: 0 0 24px -4px rgba(0, 240, 255, 0.45); }
+    .neon-amber { box-shadow: 0 0 28px -4px rgba(255, 183, 3, 0.45); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shakeX 0.38s ease-in-out; }
+
+    @keyframes pulseFire {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.06); filter: brightness(1.22); }
+    }
+    .animate-fire { animation: pulseFire 1.05s ease-in-out infinite; }
+
+    @keyframes tensionPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.85), 0 0 24px rgba(0, 240, 255, 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(255, 183, 3, 0.95), 0 0 34px rgba(255, 183, 3, 0.65); }
+    }
+    .locked-tension { animation: tensionPulse 0.75s ease-in-out infinite; }
+
+    @keyframes trackStripe {
+      from { background-position: 0 0; }
+      to { background-position: -48px 0; }
+    }
+    .race-track-bg {
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(148, 163, 184, 0.16) 0px,
+        rgba(148, 163, 184, 0.16) 22px,
+        transparent 22px,
+        transparent 48px
+      );
+      animation: trackStripe 1.2s linear infinite;
+    }
+
+    @keyframes flamePulse {
+      0%, 100% { transform: scale(1) translateX(0); opacity: 0.9; }
+      50% { transform: scale(1.25) translateX(-3px); opacity: 1; }
+    }
+    .flame-trail {
+      display: inline-block;
+      animation: flamePulse 0.45s ease-in-out infinite;
+    }
+
+    /* Animació FLIP de classificació */
+    .race-row-flip {
+      transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), border-color 350ms ease, background-color 350ms ease, box-shadow 350ms ease;
+      will-change: transform;
+    }
+    .race-up {
+      border-color: rgba(16, 185, 129, 0.75) !important;
+      background-color: rgba(6, 78, 59, 0.38) !important;
+      box-shadow: 0 0 22px -6px rgba(16, 185, 129, 0.55);
+    }
+    .race-down {
+      border-color: rgba(244, 63, 94, 0.65) !important;
+      background-color: rgba(136, 19, 55, 0.26) !important;
+    }
+  </style>
+</head>
+<body class="arena-bg text-slate-100 antialiased flex flex-col">
+
+  <!-- CAPÇALERA PRINCIPAL -->
+  <header class="w-full bg-[#0b0f19]/90 backdrop-blur-md border-b border-white/10 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <button onclick="app.goHome()" class="flex items-center gap-2.5 text-left group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00f0ff] to-[#ff2a85] text-slate-950 flex items-center justify-center font-game font-bold text-lg shadow-lg group-hover:rotate-3 transition">
+          TQ
+        </div>
+        <div class="leading-none">
+          <h1 class="font-game font-bold italic text-lg sm:text-xl tracking-wide text-white">
+            TECNO<span class="text-[#00f0ff]">QUIZ</span>
+          </h1>
+          <p class="font-mono-num text-[10px] tracking-widest uppercase text-slate-400 mt-0.5">
+            IES S'ARENAL · PROF. ORIOL GÓMEZ
+          </p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-sound-toggle" onclick="app.toggleSound()" title="Activar/Silenciar efectes de so"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-xs font-mono-num text-[#00f0ff] hover:bg-slate-800 transition">
+          🔊 ON
+        </button>
+        <span id="conn-badge" class="inline-flex items-center gap-1.5 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Connectant...
+        </span>
+        <button id="btn-back-home" onclick="app.goHome()" class="hidden text-xs font-game font-bold uppercase tracking-wide px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition">
+          ← Inici
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDOR PRINCIPAL -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- VISTA 1: PANTALLA INICIAL -->
+    <section id="view-home" class="animate-fade-in max-w-3xl mx-auto text-center py-6 sm:py-12">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/30 text-[#00f0ff] font-mono-num font-bold text-xs uppercase tracking-widest mb-6">
+        <span class="w-2 h-2 rounded-full bg-[#00f0ff] animate-ping"></span>
+        ESO · BATXILLERAT · FP
+      </div>
+      <h2 class="font-game font-bold italic text-4xl sm:text-6xl text-white tracking-tight leading-none mb-4">
+        TECNO<span class="text-transparent bg-clip-text bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff2a85]">QUIZ</span> ARENA
+      </h2>
+      <p class="text-base sm:text-lg text-slate-400 font-medium mb-10 max-w-xl mx-auto leading-relaxed">
+        <span class="block">Tecnologia i Digitalització</span>
+        <span class="block">Concurs interactiu a l'aula</span>
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl mx-auto mb-10">
+        <button onclick="app.openStudentJoin()" class="btn-3d group glass-panel rounded-3xl p-8 text-left flex flex-col justify-between min-h-[190px] border-b-[6px] border-[#00f0ff]/70 hover:border-[#00f0ff]">
+          <div class="w-14 h-14 rounded-2xl bg-[#00f0ff]/15 border border-[#00f0ff]/40 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
+            🎮
+          </div>
+          <div>
+            <h3 class="font-game font-bold italic text-2xl text-white uppercase tracking-wide mb-1">Soc Alumne</h3>
+            <p class="text-slate-400 text-sm">Uneix-te a l'arena amb el codi de 6 xifres i lluita pel podi</p>
+          </div>
+        </button>
+
+        <button onclick="app.openTeacherPinModal()" class="btn-3d group glass-panel rounded-3xl p-8 text-left flex flex-col justify-between min-h-[190px] border-b-[6px] border-[#ff2a85]/70 hover:border-[#ff2a85]">
+          <div class="w-14 h-14 rounded-2xl bg-[#ff2a85]/15 border border-[#ff2a85]/40 flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition">
+            🧑‍🏫
+          </div>
+          <div>
+            <h3 class="font-game font-bold italic text-2xl text-white uppercase tracking-wide mb-1">Mode Professor</h3>
+            <p class="text-slate-400 text-sm">Tria un banc, crea la sala en directe i gestiona preguntes</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Avís RGPD -->
+      <div class="max-w-2xl mx-auto glass-panel rounded-2xl p-4 text-xs sm:text-sm text-slate-400 flex items-start gap-3 text-left">
+        <span class="text-lg">🔒</span>
+        <div>
+          <strong class="text-slate-200">Avís de privacitat escolar (RGPD):</strong>
+          Aquesta eina és d'ús exclusivament educatiu. No requereix registre, correu electrònic ni contrasenyes per als alumnes; només es fa servir un nom o inicial durant la sessió. El professor pot esborrar les dades de sessions antigues en qualsevol moment.
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: ACCÉS ALUMNE -->
+    <section id="view-student-join" class="hidden animate-fade-in max-w-lg mx-auto">
+      <div class="text-center mb-5">
+        <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase">Entra a l'<span class="text-[#00f0ff]">Arena</span></h2>
+        <p class="text-sm text-slate-400 mt-1">Introdueix el codi de la pissarra digital i tria emblema i vehicle.</p>
+      </div>
+      <div class="glass-panel rounded-3xl p-6 sm:p-8">
+        <form id="form-student-join" class="space-y-4">
+          <div>
+            <label class="block font-game font-bold uppercase tracking-wider text-xs text-[#00f0ff] mb-1.5">Codi de sala (6 xifres)</label>
+            <input type="text" id="join-room-code" maxlength="6" inputmode="numeric" required placeholder="482910"
+              class="w-full font-mono-num text-center text-3xl font-extrabold tracking-[0.25em] px-4 py-3 rounded-2xl bg-slate-950/90 border-2 border-slate-700 focus:border-[#00f0ff] text-white outline-none transition" />
+          </div>
+
+          <div>
+            <label class="block font-game font-bold uppercase tracking-wider text-xs text-slate-300 mb-1.5">Nom i cognoms (o nom + inicial)</label>
+            <input type="text" id="join-student-name" maxlength="32" required placeholder="Ex: Marc R."
+              class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border-2 border-slate-700 focus:border-[#00f0ff] text-white font-game font-bold text-lg outline-none transition" />
+          </div>
+
+          <div>
+            <label class="block font-game font-bold uppercase tracking-wider text-xs text-slate-300 mb-2">Emblema de jugador</label>
+            <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block font-game font-bold uppercase tracking-wider text-xs text-slate-300 mb-2">Vehicle per a la cursa</label>
+            <div id="vehicle-picker" class="grid grid-cols-5 gap-2"></div>
+          </div>
+
+          <button type="submit" id="btn-join-submit"
+            class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-r from-[#00f0ff] to-sky-500 border-b-[6px] border-sky-800 text-slate-950 font-game font-bold italic text-xl uppercase tracking-wider neon-cyan mt-2">
+            READY? ENTRAR →
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VISTA 3: JOC ALUMNE -->
+    <section id="view-student-game" class="hidden animate-fade-in max-w-4xl mx-auto">
+      <div class="glass-panel rounded-2xl px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="stu-hud-avatar" class="w-11 h-11 rounded-xl bg-slate-900 border-2 border-[#00f0ff]/60 flex items-center justify-center text-2xl">🤖</div>
+          <div>
+            <div id="stu-hud-name" class="font-game font-bold text-base text-white leading-tight">Alumne</div>
+            <div id="stu-hud-group" class="font-mono-num text-[11px] text-slate-400">Sala 000000</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="stu-hud-streak" class="hidden px-3 py-1.5 rounded-xl bg-[#ffb703]/15 border border-[#ffb703]/50 text-[#ffb703] font-game font-bold text-sm">
+            🔥 0
+          </div>
+          <div class="text-right">
+            <div class="font-mono-num text-[10px] uppercase tracking-widest text-[#00f0ff]">Punts</div>
+            <div id="stu-hud-score" class="font-game font-bold italic text-2xl text-white leading-none">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="stu-stage-lobby" class="glass-panel rounded-3xl p-8 sm:p-12 text-center">
+        <div class="w-24 h-24 mx-auto rounded-3xl bg-[#00f0ff]/15 border-2 border-[#00f0ff] flex items-center justify-center text-5xl mb-5 neon-cyan animate-bounce" id="stu-lobby-avatar">🚀</div>
+        <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase mb-2">T'has unit!</h2>
+        <p class="text-slate-400 font-medium text-base sm:text-lg mb-6">
+          Esperant que el professor Oriol iniciï la partida...
+        </p>
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono-num font-bold text-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+          Estàs connectat a la sala <span id="stu-lobby-code" class="font-black"></span>
+        </div>
+      </div>
+
+      <div id="stu-stage-question" class="hidden space-y-4">
+        <div class="glass-panel rounded-3xl p-5 sm:p-7">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span id="stu-q-block" class="font-mono-num text-xs font-bold uppercase px-3 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30">Bloc</span>
+              <span id="stu-q-final-badge" class="hidden font-mono-num text-xs font-black uppercase px-3 py-1 rounded-lg bg-[#ffb703] text-slate-950 animate-pulse">⭐ Pregunta Final x2</span>
+            </div>
+            <span id="stu-q-counter" class="font-mono-num text-xs sm:text-sm font-bold text-slate-400">Pregunta 1/1</span>
+          </div>
+          <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden mb-5 border border-white/5">
+            <div id="stu-timer-bar" class="h-full bg-gradient-to-r from-[#00f0ff] to-sky-500 transition-all duration-200" style="width: 100%"></div>
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <h2 id="stu-q-text" class="text-xl sm:text-2xl md:text-[26px] font-bold text-white leading-snug"></h2>
+            <span id="stu-timer-num" class="flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">30</span>
+          </div>
+          <div id="stu-paused-banner" class="hidden mt-4 p-3 rounded-xl bg-[#ffb703]/20 border border-[#ffb703]/40 text-[#ffb703] font-game font-bold uppercase text-center text-sm">
+            ⏸ Partida en pausa pel professor
+          </div>
+        </div>
+
+        <div id="stu-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        <p class="text-center font-mono-num text-[11px] text-slate-500 hidden sm:block">
+          Dreceres de teclat: <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">1/A</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">2/B</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">3/C</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">4/D</kbd>
+        </p>
+
+        <div id="stu-waiting-reveal" class="hidden animate-pop-in glass-panel border border-[#00f0ff]/40 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-[#00f0ff]/15 border border-[#00f0ff]/40 flex items-center justify-center text-base">🔒</span>
+              <div>
+                <div class="font-game font-bold text-sm sm:text-base text-white uppercase tracking-wide">Resposta bloquejada!</div>
+                <div id="stu-locked-time" class="font-mono-num text-[11px] text-[#00f0ff]">Temps de resposta: -- s</div>
+              </div>
+            </div>
+            <span id="stu-locked-count" class="font-mono-num text-xs font-bold px-3 py-1 rounded-full bg-slate-950 border border-white/10 text-slate-200">
+              Esperant la classe...
+            </span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-white/5">
+            <div id="stu-locked-progress" class="h-full bg-gradient-to-r from-[#00f0ff] to-[#10b981] transition-all duration-300 rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="stu-stage-feedback" class="hidden animate-pop-in rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2">
+        <div id="stu-fb-icon" class="text-6xl mb-3">🎉</div>
+        <div id="stu-fb-tag" class="inline-block font-mono-num text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full mb-2"></div>
+        <h2 id="stu-fb-title" class="font-game font-bold italic text-4xl sm:text-5xl mb-1">Correcte!</h2>
+        <p id="stu-fb-points" class="font-game font-bold text-2xl sm:text-3xl text-white mb-1">+850 punts</p>
+        <p id="stu-fb-rank" class="font-mono-num text-xs sm:text-sm opacity-90 mb-5"></p>
+        <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-4 sm:p-5 text-left max-w-xl mx-auto mb-4">
+          <div class="font-mono-num text-[10px] font-bold uppercase tracking-widest text-[#00f0ff] mb-1">Explicació</div>
+          <p id="stu-fb-explanation" class="font-medium text-sm sm:text-base text-slate-200"></p>
+        </div>
+
+        <div class="bg-slate-950/60 border border-white/15 rounded-2xl p-4 text-left max-w-xl mx-auto">
+          <div class="flex items-center justify-between font-mono-num text-xs font-bold uppercase tracking-wider text-slate-200 mb-2.5">
+            <span>🏁 Cursa en directe · El teu tram</span>
+            <span id="stu-race-gap" class="text-[#ffb703]"></span>
+          </div>
+          <div id="stu-race-mini" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div id="stu-stage-final" class="hidden animate-fade-in glass-panel rounded-3xl p-6 sm:p-10 text-center">
+        <div class="text-6xl mb-3">🏆</div>
+        <h2 class="font-game font-bold italic text-3xl sm:text-4xl text-white uppercase mb-1">Partida finalitzada!</h2>
+        <p id="stu-final-rank" class="font-game font-bold text-2xl text-[#ffb703] mb-1"></p>
+        <p id="stu-final-score" class="font-mono-num text-slate-300 text-sm mb-6"></p>
+        <div id="stu-final-podium" class="max-w-md mx-auto space-y-2 mb-6"></div>
+        <button onclick="app.goHome()" class="btn-3d px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#00f0ff] to-sky-500 border-b-[5px] border-sky-800 text-slate-950 font-game font-bold italic uppercase tracking-wider">
+          Tornar a l'inici
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA 4: BACKOFFICE PROFESSOR -->
+    <section id="view-teacher" class="hidden animate-fade-in space-y-5">
+      <div class="glass-panel flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-2xl">
+        <div class="flex flex-wrap gap-2">
+          <button id="tab-btn-game" onclick="app.switchTeacherTab('game')" class="px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-[#00f0ff] text-slate-950 shadow transition">
+            🎮 Crear / Controlar Partida
+          </button>
+          <button id="tab-btn-bank" onclick="app.switchTeacherTab('bank')" class="px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+            📚 Banc de Preguntes (<span id="bank-count-badge">0</span>)
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="active-bank-pill" class="font-mono-num text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+            Cap banc actiu
+          </span>
+          <button onclick="app.clearOldSessions()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30 transition">
+            🧹 Tancar / esborrar sala (RGPD)
+          </button>
+        </div>
+      </div>
+
+      <div id="teacher-tab-game" class="space-y-5">
+        <div id="teacher-setup-panel" class="space-y-5">
+          <div id="step-1-bank-card" class="glass-panel rounded-2xl p-6 transition border-2 border-[#00f0ff]/40">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-[#00f0ff] text-slate-950 font-game font-bold text-sm flex items-center justify-center">1</span>
+                <div>
+                  <h2 class="font-game font-bold text-xl text-white">Tria un banc de preguntes</h2>
+                  <p id="step-1-subtitle" class="text-xs text-slate-400">Primer pas obligatori abans de configurar la sala.</p>
+                </div>
+              </div>
+              <button id="btn-toggle-bank-picker" onclick="app.toggleBankPicker()" class="hidden px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00f0ff] border border-white/10 font-bold text-xs">
+                Canviar banc
+              </button>
+            </div>
+
+            <div id="active-bank-summary" class="hidden flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 border border-[#00f0ff]/30 rounded-xl p-4">
+              <div>
+                <div class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">Banc actiu</div>
+                <div id="summary-bank-title" class="font-game font-bold text-lg text-white"></div>
+                <div id="summary-bank-meta" class="font-mono-num text-xs text-slate-400"></div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="app.switchTeacherTab('bank')" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs">
+                  Revisar / editar
+                </button>
+                <button onclick="app.clearActiveBank(true)" class="px-3.5 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs">
+                  Descarregar banc
+                </button>
+              </div>
+            </div>
+
+            <div id="bank-picker-body" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+                <div>
+                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Curs</label>
+                  <select id="step1-filter-course" onchange="app.renderStep1PackageSelect()" class="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                    <option value="ALL">Tots els cursos</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Matèria</label>
+                  <select id="step1-filter-subject" onchange="app.renderStep1PackageSelect()" class="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                    <option value="ALL">Totes les matèries</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Professor</label>
+                  <select id="step1-filter-teacher" onchange="app.renderStep1PackageSelect()" class="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                    <option value="ALL">Tots els professors</option>
+                  </select>
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet disponible (manifest + núvol)</label>
+                  <select id="step1-package-select" onchange="app.renderStep1PackagePreview()" class="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                    <option value="">Carregant manifest...</option>
+                  </select>
+                </div>
+                <div class="flex items-end gap-2">
+                  <button onclick="app.loadSelectedPackageFromStep1()" class="flex-1 py-2.5 px-4 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-sm transition">
+                    Carregar banc
+                  </button>
+                  <button onclick="app.loadManifestPackages(); app.loadCloudBanks();" title="Recarregar manifest i bancs del núvol" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700">
+                    🔄
+                  </button>
+                </div>
+              </div>
+
+              <div id="step1-package-preview" class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 font-mono-num">
+                Selecciona un paquet per veure'n el detall.
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-xs">
+                <span class="text-slate-400">No trobes el paquet al manifest?</span>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="app.downloadCSVTemplate()" class="px-3 py-1.5 rounded-lg bg-[#00f0ff]/15 hover:bg-[#00f0ff]/25 text-[#00f0ff] border border-[#00f0ff]/30 font-bold">
+                    📄 Plantilla CSV
+                  </button>
+                  <button type="button" onclick="app.openModal('modal-csv-help')" title="Instruccions de format CSV"
+                    class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00f0ff] border border-[#00f0ff]/30 font-bold">
+                    ?
+                  </button>
+                  <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">
+                    ⬆ Importar JSON/CSV
+                    <input type="file" accept=".json,.csv" class="hidden" onchange="app.importQuestionsFile(event)" />
+                  </label>
+                  <button onclick="app.openQuestionModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold">
+                    + Crear pregunta manual
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="step-2-room-card" class="grid grid-cols-1 lg:grid-cols-3 gap-5 opacity-45 pointer-events-none transition">
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
+              <div class="flex items-center gap-3 mb-4">
+                <span class="w-8 h-8 rounded-full bg-slate-700 text-white font-game font-bold text-sm flex items-center justify-center">2</span>
+                <div>
+                  <h2 class="font-game font-bold text-xl text-white">Configuració de la nova partida</h2>
+                  <p class="text-xs text-slate-400">Revisa el temps per pregunta i crea la sala amb tot el banc actiu.</p>
+                </div>
+              </div>
+
+              <div id="step2-bank-overview" class="mb-5 bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-sm text-slate-300">
+                Carrega un banc al Pas 1 per preparar la partida.
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-800">
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 uppercase font-mono-num mb-1.5">Temps per pregunta</label>
+                  <select id="cfg-time-per-q" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none focus:border-[#00f0ff]">
+                    <option value="30" selected>30 segons</option>
+                    <option value="45">45 segons</option>
+                    <option value="60">60 segons</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 uppercase font-mono-num mb-1.5">Canviar PIN del professor</label>
+                  <div class="flex gap-2">
+                    <input type="text" id="cfg-new-pin" maxlength="8" placeholder="Ex: 1234" class="flex-1 px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono-num font-bold outline-none focus:border-[#00f0ff]" />
+                    <button onclick="app.saveTeacherPin()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs uppercase">Desar</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-4 border-t border-slate-800">
+                <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+                  <input type="checkbox" id="cfg-shuffle-per-student" checked class="accent-[#00f0ff] w-4 h-4 rounded" />
+                  <span class="text-sm font-semibold text-slate-200">Barrejar l'ordre de preguntes per alumne (anti-còpia)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-6 border-[#10b981]/40 flex flex-col justify-between bg-gradient-to-br from-slate-900 to-emerald-950/60">
+              <div>
+                <span class="inline-block px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-mono-num text-[10px] font-bold uppercase mb-3">Pas 2 · Obrir Arena</span>
+                <h3 class="font-game font-bold italic text-2xl text-white uppercase mb-2">Crea una nova sala</h3>
+                <p class="text-slate-300 text-sm mb-4">
+                  Es generarà un codi de 6 xifres i un QR perquè l'alumnat s'hi uneixi al moment.
+                </p>
+                <div class="bg-slate-950/70 border border-white/10 rounded-xl p-3 text-sm font-mono-num mb-4 flex items-center justify-between">
+                  <span class="text-slate-400">Seleccionades:</span>
+                  <span id="cfg-selected-count" class="text-[#ffb703] text-lg font-black">0</span>
+                </div>
+              </div>
+              <button id="btn-create-game" onclick="app.createNewGame()" disabled
+                class="btn-3d w-full py-4 rounded-xl bg-gradient-to-r from-[#10b981] to-teal-500 border-b-[5px] border-emerald-900 text-slate-950 font-game font-bold italic text-lg uppercase tracking-wider">
+                🚀 Crear Nova Partida
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="teacher-lobby-panel" class="hidden glass-panel rounded-3xl p-6 sm:p-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+            <div class="flex flex-col items-center justify-center bg-slate-950/70 rounded-2xl p-6 border border-slate-800">
+              <div id="lobby-qrcode" class="bg-white p-3 rounded-xl shadow mb-3"></div>
+              <p class="font-mono-num text-[11px] font-bold text-slate-400 uppercase tracking-wider">Escaneja per entrar</p>
+            </div>
+            <div class="md:col-span-2 text-center md:text-left">
+              <div class="font-mono-num text-xs font-bold text-[#00f0ff] uppercase tracking-widest mb-1">Codi de la sala</div>
+              <div id="lobby-room-code" class="font-mono-num text-5xl sm:text-7xl font-extrabold tracking-[0.16em] text-white mb-5">000000</div>
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-3">
+                <button onclick="app.startGame()" class="btn-3d px-8 py-4 rounded-2xl bg-gradient-to-r from-[#10b981] to-teal-500 border-b-[5px] border-emerald-900 text-slate-950 font-game font-bold italic text-lg uppercase tracking-wider">
+                  ▶ Iniciar Partida
+                </button>
+                <button onclick="app.cancelGame()" class="px-5 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm">
+                  Cancel·lar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 pt-6 border-t border-slate-800">
+            <h3 class="font-game font-bold text-lg text-white mb-4">Alumnes connectats (<span id="lobby-player-count" class="text-[#00f0ff]">0</span>)</h3>
+            <div id="lobby-players-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              <div class="col-span-full text-center text-slate-500 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="teacher-live-panel" class="hidden space-y-5">
+          <div class="glass-panel rounded-3xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-lg bg-slate-950 border border-white/10 text-white font-mono-num text-xs font-bold">SALA <span id="live-room-code"></span></span>
+                <span id="live-q-block" class="px-3 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30 font-mono-num text-xs font-bold uppercase">Bloc</span>
+                <span id="live-q-final-badge" class="hidden px-3 py-1 rounded-lg bg-[#ffb703] text-slate-950 font-mono-num text-xs font-black animate-pulse">⭐ Pregunta Final x2</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="live-q-counter" class="font-mono-num text-sm font-bold text-slate-300">Pregunta 1/1</span>
+                <span id="live-timer-badge" class="w-12 h-12 rounded-xl bg-slate-950 border-2 border-[#00f0ff] text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center">30</span>
+              </div>
+            </div>
+
+            <h2 id="live-q-text" class="text-2xl sm:text-3xl font-bold text-white mb-6"></h2>
+            <div id="live-options-stats" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-6"></div>
+
+            <div id="live-explanation-box" class="hidden mb-6 p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-100">
+              <div class="font-mono-num text-[10px] font-bold uppercase tracking-widest text-emerald-300 mb-1">Explicació</div>
+              <p id="live-explanation-text" class="font-medium"></p>
+            </div>
+
+            <!-- Cursa de Relleus amb transició FLIP -->
+            <div id="teacher-race-box" class="hidden mb-6 rounded-2xl bg-slate-950/90 text-white p-5 border border-[#00f0ff]/25">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">🚀</span>
+                  <h3 class="font-game font-bold text-base sm:text-lg tracking-wide uppercase">Cursa de Relleus · Classificació en directe</h3>
+                  <span id="teacher-race-phase" class="font-mono-num text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10"></span>
+                </div>
+                <span id="teacher-race-climber" class="font-mono-num text-xs font-bold px-3 py-1 rounded-full bg-[#ffb703]/15 text-[#ffb703] border border-[#ffb703]/30"></span>
+              </div>
+              <div id="teacher-race-lanes" class="space-y-2.5"></div>
+              <div id="teacher-race-overflow" class="hidden mt-3 pt-3 border-t border-slate-800 flex flex-wrap gap-2 font-mono-num text-xs text-slate-300"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+              <div class="font-mono-num text-sm text-slate-300">
+                Respostes: <span id="live-answers-count" class="text-[#00f0ff] text-xl font-black">0</span> / <span id="live-total-players">0</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-live-pause" onclick="app.togglePauseGame()" class="px-4 py-2.5 rounded-xl bg-[#ffb703] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+                  ⏸ Pausar
+                </button>
+                <button id="btn-live-reveal" onclick="app.revealResults()" class="px-4 py-2.5 rounded-xl bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+                  📊 Mostrar resultats
+                </button>
+                <button id="btn-live-next" onclick="app.nextQuestion()" class="px-5 py-2.5 rounded-xl bg-[#10b981] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+                  ⏭ Següent pregunta
+                </button>
+                <button onclick="app.cancelGame()" class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-game font-bold uppercase text-xs">
+                  ✖ Cancel·lar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="teacher-podium-panel" class="hidden glass-panel rounded-3xl p-6 sm:p-8 space-y-8">
+          <div class="text-center">
+            <span class="font-mono-num text-xs font-bold uppercase tracking-widest text-[#ffb703]">Final de partida · Ranking Arena</span>
+            <h2 class="font-game font-bold italic text-4xl sm:text-5xl text-white uppercase mt-1">🏆 Podi de Campions</h2>
+          </div>
+          <div id="teacher-podium-visual" class="flex items-end justify-center gap-3 sm:gap-6 pt-6 pb-2 max-w-2xl mx-auto"></div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="app.exportRankingCSV()" class="px-5 py-2.5 rounded-xl bg-[#10b981] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+              ⬇ Descarregar rànquing (CSV)
+            </button>
+            <button onclick="app.exportResultsJSON()" class="px-5 py-2.5 rounded-xl bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+              ⬇ Exportar Resultats (JSON)
+            </button>
+            <button onclick="app.cancelGame()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-game font-bold uppercase text-xs">
+              🔄 Nova Partida
+            </button>
+          </div>
+          <div class="overflow-x-auto border border-slate-800 rounded-2xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-slate-950 text-slate-400 font-mono-num uppercase text-xs">
+                <tr>
+                  <th class="p-3.5">Posició</th>
+                  <th class="p-3.5">Jugador</th>
+                  <th class="p-3.5">Encerts</th>
+                  <th class="p-3.5">Precisió</th>
+                  <th class="p-3.5 text-right">Puntuació</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-results-tbody" class="divide-y divide-slate-800 font-medium"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="teacher-tab-bank" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 flex-1">
+            <div>
+              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Curs</label>
+              <select id="repo-filter-course" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+                <option value="ALL">Tots els cursos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Matèria</label>
+              <select id="repo-filter-subject" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+                <option value="ALL">Totes les matèries</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Professor</label>
+              <select id="repo-filter-teacher" onchange="app.renderRepoPackageSelect()" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+                <option value="ALL">Tots els professors</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paquet (manifest + núvol)</label>
+              <select id="repo-package-select" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+                <option value="">Carregant manifest...</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="repo-load-mode" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm outline-none">
+              <option value="replace">Substituir banc</option>
+              <option value="append">Barrejar (afegir)</option>
+            </select>
+            <button onclick="app.applyRepoPackage()" class="px-4 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+              ⬇ Carregar
+            </button>
+            <button onclick="app.loadManifestPackages(); app.loadCloudBanks();" title="Recarregar manifest.json i bancs del núvol" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm">
+              🔄
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bank-filter-diff" onchange="app.renderQuestionBank()" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 font-semibold text-xs outline-none">
+              <option value="ALL">Totes les dificultats</option>
+              <option value="Fàcil">Fàcil</option>
+              <option value="Mitjana">Mitjana</option>
+              <option value="Difícil">Difícil</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="app.openQuestionModal()" class="px-4 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">
+              + Afegir pregunta
+            </button>
+            <label class="cursor-pointer px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">
+              ⬆ Importar JSON/CSV
+              <input type="file" accept=".json,.csv" class="hidden" onchange="app.importQuestionsFile(event)" />
+            </label>
+            <button onclick="app.exportQuestionsJSON()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">⬇ JSON</button>
+            <button onclick="app.exportQuestionsCSV()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">⬇ CSV</button>
+          </div>
+        </div>
+
+        <div id="bank-list" class="grid grid-cols-1 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PEU DE PÀGINA DISCRET -->
+  <footer class="w-full border-t border-white/10 bg-[#0b0f19]/80 backdrop-blur-md mt-auto">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[11px] font-mono-num text-slate-500">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span>Autor: <span class="text-slate-400">Oriol Gómez Díaz</span></span>
+        <span>Contacte: <a href="mailto:oriolgomezdiaz@pronmail.com" class="hover:text-[#00f0ff] transition">oriolgomezdiaz@pronmail.com</a></span>
+        <span>Web: <a href="https://oriolgomezdiaz.cat" target="_blank" rel="noopener noreferrer" class="hover:text-[#00f0ff] transition">oriolgomezdiaz.cat</a></span>
+      </div>
+      <div class="text-slate-600">
+        Amb assistència de Gemini
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modals -->
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 animate-pop-in">
+      <h3 class="font-game font-bold text-2xl text-white mb-1">Accés Professor</h3>
+      <p class="text-sm text-slate-400 mb-4">Introdueix el PIN (per defecte: <strong class="text-[#00f0ff] font-mono-num">1234</strong>).</p>
+      <input type="password" id="input-teacher-pin" maxlength="8" placeholder="••••"
+        class="w-full font-mono-num text-center text-2xl font-black tracking-widest px-4 py-3 rounded-2xl bg-slate-950 border-2 border-slate-700 focus:border-[#00f0ff] text-white outline-none mb-4" />
+      <div class="flex gap-2">
+        <button onclick="app.closeModal('modal-pin')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-sm">Cancel·lar</button>
+        <button onclick="app.verifyTeacherPin()" class="flex-1 py-2.5 rounded-xl bg-[#00f0ff] hover:brightness-110 font-game font-bold uppercase text-slate-950 text-sm">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-question" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 my-8 animate-pop-in">
+      <h3 id="modal-q-title" class="font-game font-bold text-xl text-white mb-4">Nova pregunta</h3>
+      <form id="form-question" class="space-y-3.5">
+        <input type="hidden" id="q-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Matèria</label>
+            <input type="text" id="q-edit-materia" list="subjects-datalist" required placeholder="Ex: Tecnologia i Digitalització" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm" />
+            <datalist id="subjects-datalist"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Dificultat</label>
+            <select id="q-edit-diff" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-semibold text-sm">
+              <option value="Fàcil">Fàcil</option>
+              <option value="Mitjana">Mitjana</option>
+              <option value="Difícil">Difícil</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Enunciat de la pregunta</label>
+          <textarea id="q-edit-text" rows="2" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-medium text-sm"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#ff2a85] mb-1">Opció A (Vermell ▲)</label>
+            <input type="text" id="q-edit-opt0" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sky-400 mb-1">Opció B (Blau ◆)</label>
+            <input type="text" id="q-edit-opt1" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#ffb703] mb-1">Opció C (Groc ●)</label>
+            <input type="text" id="q-edit-opt2" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#10b981] mb-1">Opció D (Verd ■)</label>
+            <input type="text" id="q-edit-opt3" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Resposta correcta</label>
+            <select id="q-edit-correct" class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-sm">
+              <option value="0">Opció A</option>
+              <option value="1">Opció B</option>
+              <option value="2">Opció C</option>
+              <option value="3">Opció D</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-mono-num font-bold text-slate-400 uppercase mb-1">Explicació breu</label>
+            <input type="text" id="q-edit-exp" required class="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="app.closeModal('modal-question')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 text-sm">Cancel·lar</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 font-game font-bold uppercase text-slate-950 text-sm">Desar pregunta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-csv-help" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-6 animate-pop-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-game font-bold text-xl text-white">📄 Format del fitxer CSV</h3>
+        <button onclick="app.closeModal('modal-csv-help')" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+      </div>
+      <div class="text-sm text-slate-300 space-y-3">
+        <p>El fitxer ha d'estar desat en format <strong>CSV (UTF-8)</strong> i accepta separador per punt i coma (<code class="text-[#00f0ff]">;</code>) o coma (<code class="text-[#00f0ff]">,</code>).</p>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 font-mono-num text-xs space-y-1">
+          <div class="text-[#00f0ff] font-bold">Columnes obligatòries:</div>
+          <div>pregunta, optA, optB, optC, optD, correcta (A, B, C o D)</div>
+          <div class="text-slate-400 font-bold pt-2">Columnes opcionals:</div>
+          <div>curs, materia, tema, professor, dificultat, explicacio</div>
+        </div>
+        <p class="text-xs text-slate-400">Si descarregues la plantilla CSV, ja tindrà totes les capçaleres i una fila d'exemple llesta per editar amb Excel, LibreOffice o Google Sheets.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="app.downloadCSVTemplate()" class="px-4 py-2 rounded-lg bg-[#00f0ff]/15 hover:bg-[#00f0ff]/25 text-[#00f0ff] border border-[#00f0ff]/30 font-bold text-xs">⬇ Descarregar plantilla</button>
+        <button onclick="app.closeModal('modal-csv-help')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Entès</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-import-preview" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 my-8 animate-pop-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-game font-bold text-xl text-white">🔍 Vista prèvia d'importació</h3>
+        <button onclick="app.closeModal('modal-import-preview')" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Curs</label>
+          <input type="text" id="imp-meta-curs" placeholder="Ex: 2n ESO" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Matèria</label>
+          <input type="text" id="imp-meta-materia" placeholder="Ex: Tecnologia i Digitalització" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Tema / Nom del banc</label>
+          <input type="text" id="imp-meta-tema" placeholder="Ex: Estructures i forces" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+        <div>
+          <label class="block font-mono-num text-[10px] font-bold text-slate-400 uppercase mb-1">Professor / Autor</label>
+          <input type="text" id="imp-meta-prof" placeholder="Ex: Oriol Gómez" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-[#00f0ff]" />
+        </div>
+      </div>
+
+      <div id="imp-summary-bar" class="flex flex-wrap items-center gap-2 text-xs font-mono-num font-bold"></div>
+      <div id="imp-errors-box" class="hidden max-h-36 overflow-y-auto bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 text-xs text-rose-200 space-y-1 font-mono-num"></div>
+      <div id="imp-sample-box" class="max-h-44 overflow-y-auto space-y-2"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer">
+          <input type="checkbox" id="imp-save-cloud" checked class="accent-[#00f0ff] w-4 h-4 rounded" />
+          Desar també a la biblioteca compartida (Firestore)
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="app.closeModal('modal-import-preview')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">Cancel·lar</button>
+          <button id="btn-imp-append" onclick="app.confirmImport('append')" class="px-4 py-2 rounded-lg bg-[#ffb703] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">+ Afegir al banc</button>
+          <button id="btn-imp-replace" onclick="app.confirmImport('replace')" class="px-5 py-2 rounded-lg bg-[#00f0ff] hover:brightness-110 text-slate-950 font-game font-bold uppercase text-xs">✅ Carregar i substituir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 border border-[#00f0ff]/40 text-white font-game font-bold text-sm shadow-2xl"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDUp3bQL9Ou5epWij6rQ79TKiKiA_vuVes",
+      authDomain: "tecnoquiz-40e15.firebaseapp.com",
+      projectId: "tecnoquiz-40e15",
+      storageBucket: "tecnoquiz-40e15.firebasestorage.app",
+      messagingSenderId: "328835940849",
+      appId: "1:328835940849:web:3e9bf0b40056615f4c8450",
+      measurementId: "G-6SX6FJP0PJ"
+    };
+
+    const AVATARS = ["🤖", "🚀", "⚡", "🧠", "🛠️", "🎮", "🦾", "💡", "🛰️", "⚙️", "🦊", "🐼"];
+    const VEHICLES = [
+      { id: "rocket", icon: "🚀", name: "Coet" },
+      { id: "ufo", icon: "🛸", name: "OVNI" },
+      { id: "train", icon: "🚄", name: "AVE" },
+      { id: "car", icon: "🏎️", name: "Cotxe" },
+      { id: "snail", icon: "🐢", name: "Meme" }
+    ];
+    const KAHOOT_STYLES = [
+      { cls: "kahoot-red", shape: "▲", label: "A", bg: "bg-[#ff2a85]" },
+      { cls: "kahoot-blue", shape: "◆", label: "B", bg: "bg-[#0ea5e9]" },
+      { cls: "kahoot-yellow", shape: "●", label: "C", bg: "bg-[#ffb703]" },
+      { cls: "kahoot-green", shape: "■", label: "D", bg: "bg-[#10b981]" }
+    ];
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let useCloud = false;
+
+    function getOrCreateLocalUid() {
+      let uid = localStorage.getItem('tecnoquiz_uid');
+      if (!uid) {
+        uid = 'stu_' + Math.random().toString(36).slice(2, 11) + '_' + Date.now();
+        localStorage.setItem('tecnoquiz_uid', uid);
+      }
+      return uid;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    async function initFirebase() {
+      const badge = document.getElementById('conn-badge');
+      try {
+        const fbApp = initializeApp(FIREBASE_CONFIG);
+        db = getFirestore(fbApp);
+        auth = getAuth(fbApp);
+
+        try {
+          await signInAnonymously(auth);
+          currentUser = auth.currentUser;
+        } catch (authErr) {
+          console.info("Auth anònima no activa; usant ID local de sessió.");
+          currentUser = { uid: getOrCreateLocalUid() };
+        }
+
+        useCloud = true;
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> En línia`;
+        await app.loadTeacherConfigAndBank();
+      } catch (err) {
+        console.warn("Mode local actiu (error connectant a Firebase):", err.message);
+        useCloud = false;
+        currentUser = { uid: getOrCreateLocalUid() };
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span> Mode local`;
+      }
+    }
+
+    const app = {
+      teacherPin: "1234",
+      questions: [],
+      activeBankMeta: null,
+      bankPickerExpanded: true,
+      manifestPackages: [],
+      cloudBanks: [],
+      pendingImport: null,
+      selectedAvatar: AVATARS[0],
+      selectedVehicle: VEHICLES[0].icon,
+      baselineRanks: {},
+      baselineScores: {},
+      raceAnimatedForQ: -1,
+      raceFlipTimer: null,
+      roomCode: null,
+      roomData: null,
+      players: [],
+      unsubRoom: null,
+      unsubPlayers: null,
+      timerInterval: null,
+      student: null,
+      studentAnsweredStepIndex: -1,
+      studentLastChoice: -1,
+      studentLastPoints: 0,
+      studentLastCorrect: false,
+      studentLastElapsed: 0,
+      soundOn: true,
+      synth: null,
+
+      init() {
+        this.renderAvatarPicker();
+        this.renderVehiclePicker();
+        this.bindForms();
+        this.syncBankUX();
+        this.loadManifestPackages();
+
+        const params = new URLSearchParams(window.location.search);
+        const sala = params.get('sala');
+        if (sala && /^\d{6}$/.test(sala)) {
+          document.getElementById('join-room-code').value = sala;
+          this.openStudentJoin();
+        }
+        initFirebase();
+      },
+
+      playFx(type) {
+        if (!this.soundOn || typeof Tone === 'undefined') return;
+        try {
+          if (Tone.context.state !== 'running') Tone.start();
+          if (!this.synth) this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          if (type === 'click') this.synth.triggerAttackRelease('C5', '32n');
+          if (type === 'correct') {
+            this.synth.triggerAttackRelease('E5', '16n');
+            setTimeout(() => this.synth.triggerAttackRelease('G5', '16n'), 70);
+            setTimeout(() => this.synth.triggerAttackRelease('C6', '8n'), 140);
+          }
+          if (type === 'wrong') {
+            this.synth.triggerAttackRelease('E3', '16n');
+            setTimeout(() => this.synth.triggerAttackRelease('C3', '8n'), 90);
+          }
+          if (type === 'podium') {
+            this.synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '4n');
+          }
+        } catch (_) {}
+      },
+
+      toggleSound() {
+        this.soundOn = !this.soundOn;
+        document.getElementById('btn-sound-toggle').textContent = this.soundOn ? '🔊 ON' : '🔇 OFF';
+      },
+
+      buildQuestionOrder(count, shuffle = true) {
+        const indices = Array.from({ length: count }, (_, i) => i);
+        return shuffle ? shuffleArray(indices) : indices;
+      },
+
+      getStudentCanonicalIndex(stepIndex) {
+        const total = this.roomData?.questions?.length || 0;
+        if (total === 0) return 0;
+        const order = this.student?.questionOrder;
+        if (Array.isArray(order) && order.length === total) {
+          const mapped = order[stepIndex];
+          if (typeof mapped === 'number' && mapped >= 0 && mapped < total) return mapped;
+        }
+        return Math.min(stepIndex, total - 1);
+      },
+
+      normalizeQuestionList(parsed, fallbackMeta = {}) {
+        const rawList = Array.isArray(parsed)
+          ? parsed
+          : (Array.isArray(parsed?.preguntes) ? parsed.preguntes : []);
+        const meta = typeof fallbackMeta === 'string' ? { tema: fallbackMeta } : (fallbackMeta || {});
+        const defaultCourse = parsed?.curs || meta.curs || "General";
+        const defaultSubject = parsed?.materia || meta.materia || "Tecnologia i Digitalització";
+        const defaultTheme = parsed?.tema || parsed?.tematica || meta.tema || "General";
+        const defaultTeacher = parsed?.professor || meta.professor || "Docent";
+
+        return rawList.map((q, idx) => {
+          const course = q.curs || q.course || defaultCourse;
+          const subject = q.materia || q.subject || defaultSubject;
+          const theme = q.tema || q.tematica || q.theme || defaultTheme;
+          const teacher = q.professor || q.teacher || defaultTeacher;
+          const rawCorrect = q.correct ?? q.correcta;
+          let correctIdx = 0;
+          if (typeof rawCorrect === 'string') {
+            const letterMap = { A: 0, B: 1, C: 2, D: 3, '0': 0, '1': 1, '2': 2, '3': 3 };
+            correctIdx = letterMap[rawCorrect.trim().toUpperCase()] ?? 0;
+          } else if (Number.isInteger(rawCorrect)) {
+            correctIdx = Math.max(0, Math.min(3, rawCorrect));
+          }
+          return {
+            id: q.id || `q_${Date.now()}_${idx}`,
+            curs: course,
+            materia: subject,
+            tema: theme,
+            professor: teacher,
+            difficulty: q.difficulty || q.dificultat || "Mitjana",
+            text: q.text || q.pregunta || "",
+            options: Array.isArray(q.options) ? q.options : (Array.isArray(q.opcions) ? q.opcions : ["", "", "", ""]),
+            correct: correctIdx,
+            explanation: q.explanation || q.explicacio || ""
+          };
+        }).filter(q => q.text.trim() !== "");
+      },
+
+      syncBankUX() {
+        const hasBank = Array.isArray(this.questions) && this.questions.length > 0;
+        document.getElementById('bank-count-badge').textContent = this.questions.length;
+
+        const pill = document.getElementById('active-bank-pill');
+        const step1Card = document.getElementById('step-1-bank-card');
+        const step1Sub = document.getElementById('step-1-subtitle');
+        const toggleBtn = document.getElementById('btn-toggle-bank-picker');
+        const summary = document.getElementById('active-bank-summary');
+        const pickerBody = document.getElementById('bank-picker-body');
+        const step2Card = document.getElementById('step-2-room-card');
+        const btnCreate = document.getElementById('btn-create-game');
+
+        if (hasBank) {
+          const meta = this.activeBankMeta || { curs: "Personalitzat", tema: "Banc actiu", origen: "Sessió" };
+          pill.className = "font-mono-num text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+          pill.textContent = `${meta.curs} · ${meta.tema} (${this.questions.length})`;
+
+          step1Card.className = "glass-panel rounded-2xl p-6 transition border border-slate-700";
+          step1Sub.textContent = "Banc carregat. Pots canviar-lo en qualsevol moment.";
+          toggleBtn.classList.remove('hidden');
+          toggleBtn.textContent = this.bankPickerExpanded ? "Amagar selector" : "Canviar banc";
+
+          summary.classList.remove('hidden');
+          document.getElementById('summary-bank-title').textContent = `${meta.curs} · ${meta.tema}`;
+          document.getElementById('summary-bank-meta').textContent = `${this.questions.length} preguntes · ${meta.professor || 'TecnoQuiz'} · Origen: ${meta.origen || 'Repositori'}`;
+
+          pickerBody.classList.toggle('hidden', !this.bankPickerExpanded);
+
+          step2Card.className = "grid grid-cols-1 lg:grid-cols-3 gap-5 transition";
+          btnCreate.disabled = false;
+        } else {
+          pill.className = "font-mono-num text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30";
+          pill.textContent = "Cap banc actiu";
+
+          step1Card.className = "glass-panel rounded-2xl p-6 transition border-2 border-[#00f0ff]/40";
+          step1Sub.textContent = "Primer pas obligatori: tria un paquet o importa un fitxer.";
+          toggleBtn.classList.add('hidden');
+          summary.classList.add('hidden');
+          pickerBody.classList.remove('hidden');
+
+          step2Card.className = "grid grid-cols-1 lg:grid-cols-3 gap-5 opacity-45 pointer-events-none transition";
+          btnCreate.disabled = true;
+          document.getElementById('step2-bank-overview').innerHTML = `Carrega un banc al Pas 1 per preparar la partida.`;
+          document.getElementById('cfg-selected-count').textContent = "0";
+        }
+
+        this.renderBlockCheckboxes();
+        this.populateBankFilters();
+        this.renderQuestionBank();
+      },
+
+      toggleBankPicker() {
+        this.bankPickerExpanded = !this.bankPickerExpanded;
+        this.syncBankUX();
+      },
+
+      banksCol() { return collection(db, 'bancs'); },
+
+      getAllAvailablePackages() {
+        return [...this.manifestPackages, ...this.cloudBanks];
+      },
+
+      async loadCloudBanks() {
+        if (!useCloud) return;
+        try {
+          const snap = await getDocs(this.banksCol());
+          this.cloudBanks = [];
+          snap.forEach(d => {
+            const data = d.data();
+            if (Array.isArray(data.preguntes) && data.preguntes.length > 0) {
+              this.cloudBanks.push({
+                id: d.id,
+                curs: data.curs || 'General',
+                materia: data.materia || 'Tecnologia i Digitalització',
+                tema: data.tema || 'Banc CSV',
+                professor: data.professor || 'Docent',
+                numPreguntes: data.preguntes.length,
+                origen: 'cloud',
+                resum: `Desat al núvol (${data.origen || 'CSV'})`,
+                fitxer: `cloud:${d.id}`,
+                preguntes: data.preguntes
+              });
+            }
+          });
+          this.refreshManifestFiltersUI();
+        } catch (e) {
+          console.warn("No s'han pogut carregar els bancs de Firestore:", e.message);
+        }
+      },
+
+      refreshManifestFiltersUI() {
+        const all = this.getAllAvailablePackages();
+        const courseSelects = [document.getElementById('step1-filter-course'), document.getElementById('repo-filter-course')];
+        const subjectSelects = [document.getElementById('step1-filter-subject'), document.getElementById('repo-filter-subject')];
+        const teacherSelects = [document.getElementById('step1-filter-teacher'), document.getElementById('repo-filter-teacher')];
+
+        const courses = [...new Set(all.map(p => p.curs).filter(Boolean))];
+        const subjects = [...new Set(all.map(p => p.materia).filter(Boolean))];
+        const teachers = [...new Set(all.map(p => p.professor).filter(Boolean))];
+
+        courseSelects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="ALL">Tots els cursos</option>` + courses.map(c => `<option value="${c}">${c}</option>`).join('');
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        });
+        subjectSelects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="ALL">Totes les matèries</option>` + subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        });
+        teacherSelects.forEach(sel => {
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = `<option value="ALL">Tots els professors</option>` + teachers.map(t => `<option value="${t}">${t}</option>`).join('');
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        });
+
+        this.renderStep1PackageSelect();
+        this.renderRepoPackageSelect();
+      },
+
+      async loadManifestPackages() {
+        const pkgSelects = [document.getElementById('step1-package-select'), document.getElementById('repo-package-select')];
+        try {
+          const res = await fetch(`data/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          this.manifestPackages = Array.isArray(data.paquets) ? data.paquets : [];
+          this.refreshManifestFiltersUI();
+        } catch (err) {
+          console.warn("No s'ha pogut carregar data/manifest.json:", err.message);
+          if (this.cloudBanks.length > 0) {
+            this.refreshManifestFiltersUI();
+          } else {
+            pkgSelects.forEach(sel => {
+              sel.innerHTML = `<option value="">No s'ha trobat data/manifest.json</option>`;
+            });
+          }
+        }
+      },
+
+      renderStep1PackageSelect() {
+        const course = document.getElementById('step1-filter-course').value;
+        const subject = document.getElementById('step1-filter-subject')?.value || 'ALL';
+        const teacher = document.getElementById('step1-filter-teacher')?.value || 'ALL';
+        const sel = document.getElementById('step1-package-select');
+        const filtered = this.getAllAvailablePackages().filter(p =>
+          (course === 'ALL' || p.curs === course) &&
+          (subject === 'ALL' || p.materia === subject) &&
+          (teacher === 'ALL' || p.professor === teacher)
+        );
+        if (filtered.length === 0) {
+          sel.innerHTML = `<option value="">Cap paquet disponible</option>`;
+          this.renderStep1PackagePreview();
+          return;
+        }
+        sel.innerHTML = filtered.map(p =>
+          `<option value="${p.fitxer}">${p.origen === 'cloud' ? '☁ ' : ''}${p.curs} · ${p.tema}</option>`
+        ).join('');
+        this.renderStep1PackagePreview();
+      },
+
+      renderStep1PackagePreview() {
+        const filePath = document.getElementById('step1-package-select').value;
+        const box = document.getElementById('step1-package-preview');
+        const pkg = this.getAllAvailablePackages().find(p => p.fitxer === filePath);
+        if (!pkg) {
+          box.textContent = "Selecciona un paquet o importa un fitxer JSON/CSV per començar.";
+          return;
+        }
+        const countTxt = pkg.numPreguntes ? ` · ${pkg.numPreguntes} preguntes` : '';
+        const resumTxt = pkg.resum ? ` — ${pkg.resum}` : '';
+        box.innerHTML = `<strong class="text-white">${pkg.curs} · ${pkg.materia || 'Tecnologia i Digitalització'}</strong>${countTxt} · Autor: ${pkg.professor || 'TecnoQuiz'}${resumTxt}`;
+      },
+
+      async loadSelectedPackageFromStep1() {
+        const filePath = document.getElementById('step1-package-select').value;
+        if (!filePath) return this.toast("Selecciona un paquet del manifest.");
+        const pkg = this.getAllAvailablePackages().find(p => p.fitxer === filePath);
+        if (this.questions.length > 0 && !confirm(`Vols substituir el banc actual per "${pkg?.curs || ''} · ${pkg?.tema || filePath}"?`)) {
+          return;
+        }
+        await this.loadPackageByPath(filePath, 'replace', pkg);
+        this.bankPickerExpanded = false;
+        this.syncBankUX();
+      },
+
+      renderRepoPackageSelect() {
+        const course = document.getElementById('repo-filter-course').value;
+        const subject = document.getElementById('repo-filter-subject')?.value || 'ALL';
+        const teacher = document.getElementById('repo-filter-teacher')?.value || 'ALL';
+        const pkgSelect = document.getElementById('repo-package-select');
+        const filtered = this.getAllAvailablePackages().filter(p =>
+          (course === 'ALL' || p.curs === course) &&
+          (subject === 'ALL' || p.materia === subject) &&
+          (teacher === 'ALL' || p.professor === teacher)
+        );
+        if (filtered.length === 0) {
+          pkgSelect.innerHTML = `<option value="">Cap paquet disponible</option>`;
+          return;
+        }
+        pkgSelect.innerHTML = filtered.map(p =>
+          `<option value="${p.fitxer}">${p.origen === 'cloud' ? '☁ ' : ''}${p.curs} · ${p.tema} (${p.professor || 'TecnoQuiz'})</option>`
+        ).join('');
+      },
+
+      async applyRepoPackage() {
+        const filePath = document.getElementById('repo-package-select').value;
+        const mode = document.getElementById('repo-load-mode').value;
+        if (!filePath) return this.toast("Selecciona un paquet del manifest.");
+        const pkg = this.getAllAvailablePackages().find(p => p.fitxer === filePath);
+        if (mode === 'append' && this.questions.length > 0 && !confirm("Vols barrejar aquest paquet amb el banc actual?")) {
+          return;
+        }
+        await this.loadPackageByPath(filePath, mode, pkg);
+        this.bankPickerExpanded = false;
+        this.syncBankUX();
+      },
+
+      async loadPackageByPath(filePath, mode = 'replace', pkgMeta = null) {
+        if (filePath.startsWith('cloud:')) {
+          const cloudPkg = this.cloudBanks.find(p => p.fitxer === filePath);
+          if (!cloudPkg) return this.toast("Banc del núvol no trobat.");
+          const normalized = this.normalizeQuestionList(cloudPkg.preguntes, cloudPkg);
+          if (normalized.length === 0) return this.toast("El banc del núvol no conté preguntes vàlides.");
+          if (mode === 'append') {
+            this.questions = [...this.questions, ...normalized];
+          } else {
+            this.questions = normalized;
+            this.activeBankMeta = {
+              id: cloudPkg.id, curs: cloudPkg.curs, materia: cloudPkg.materia,
+              tema: cloudPkg.tema, professor: cloudPkg.professor, origen: 'Firestore (CSV)'
+            };
+          }
+          this.syncBankUX();
+          await this.saveTeacherConfigAndBank();
+          return this.toast(`Carregades ${normalized.length} preguntes des del núvol!`);
+        }
+
+        try {
+          const res = await fetch(`${filePath}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const parsed = await res.json();
+          const normalized = this.normalizeQuestionList(parsed, pkgMeta || {});
+          if (normalized.length === 0) return this.toast("El paquet no conté preguntes vàlides.");
+          if (mode === 'append') {
+            this.questions = [...this.questions, ...normalized];
+            this.activeBankMeta = {
+              id: 'mixed',
+              curs: 'Mixt',
+              materia: parsed?.materia || 'Tecnologia i Digitalització',
+              tema: `${this.activeBankMeta?.tema || 'Banc'} + ${pkgMeta?.tema || parsed?.tema || 'Paquet'}`,
+              professor: pkgMeta?.professor || parsed?.professor || 'TecnoQuiz',
+              origen: 'Manifest (barrejat)'
+            };
+          } else {
+            this.questions = normalized;
+            this.activeBankMeta = {
+              id: pkgMeta?.id || filePath,
+              curs: pkgMeta?.curs || parsed?.curs || 'Curs',
+              materia: pkgMeta?.materia || parsed?.materia || 'Tecnologia i Digitalització',
+              tema: pkgMeta?.tema || parsed?.tema || 'Paquet',
+              professor: pkgMeta?.professor || parsed?.professor || 'TecnoQuiz',
+              origen: 'Manifest'
+            };
+          }
+          this.syncBankUX();
+          await this.saveTeacherConfigAndBank();
+          this.toast(`Carregades ${normalized.length} preguntes!`);
+        } catch (err) {
+          console.warn("Error carregant paquet:", err);
+          this.toast(`Error carregant ${filePath} (${err.message})`);
+        }
+      },
+
+      async clearActiveBank(askConfirm = false) {
+        if (askConfirm && this.questions.length > 0 && !confirm("Vols descarregar el banc actiu de la sessió i de l'aula?")) {
+          return;
+        }
+        this.questions = [];
+        this.activeBankMeta = null;
+        this.bankPickerExpanded = true;
+        this.syncBankUX();
+        await this.saveTeacherConfigAndBank();
+        this.toast("Banc descarregat. Tria un paquet al Pas 1.");
+      },
+
+      showView(id) {
+        ['view-home', 'view-student-join', 'view-student-game', 'view-teacher'].forEach(v => {
+          document.getElementById(v).classList.toggle('hidden', v !== id);
+        });
+        document.getElementById('btn-back-home').classList.toggle('hidden', id === 'view-home');
+      },
+
+      toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      },
+
+      openModal(id) { document.getElementById(id).classList.remove('hidden'); },
+      closeModal(id) { document.getElementById(id).classList.add('hidden'); },
+
+      goHome() {
+        this.playFx('click');
+        this.cleanupListeners();
+        this.showView('view-home');
+      },
+
+      cleanupListeners() {
+        if (this.unsubRoom) { this.unsubRoom(); this.unsubRoom = null; }
+        if (this.unsubPlayers) { this.unsubPlayers(); this.unsubPlayers = null; }
+        clearInterval(this.timerInterval);
+        clearTimeout(this.raceFlipTimer);
+      },
+
+      roomDoc(code) { return doc(db, 'sales', code); },
+      playersCol(code) { return collection(db, 'sales', code, 'jugadors'); },
+      configDoc() { return doc(db, 'config', 'main'); },
+
+      async loadTeacherConfigAndBank() {
+        if (!useCloud) return;
+        try {
+          const snap = await getDoc(this.configDoc());
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.pin) this.teacherPin = String(data.pin);
+            if (data.activeBankMeta) this.activeBankMeta = data.activeBankMeta;
+            if (Array.isArray(data.questions) && data.questions.length > 0) {
+              this.questions = this.normalizeQuestionList(data.questions);
+              this.bankPickerExpanded = false;
+            }
+            this.syncBankUX();
+          }
+        } catch (e) {
+          console.info("Sense banc previ a Firestore; esperant selecció del professor:", e.message);
+        }
+        await this.loadCloudBanks();
+      },
+
+      async saveTeacherConfigAndBank() {
+        if (!useCloud) return;
+        try {
+          await setDoc(this.configDoc(), {
+            pin: this.teacherPin,
+            questions: this.questions,
+            activeBankMeta: this.activeBankMeta,
+            updatedAt: Date.now()
+          });
+        } catch (e) {
+          console.warn("Error desant config:", e.message);
+        }
+      },
+
+      renderAvatarPicker() {
+        const container = document.getElementById('avatar-picker');
+        container.innerHTML = AVATARS.map(av => `
+          <button type="button" data-av="${av}"
+            class="av-btn text-2xl p-2 rounded-xl border-2 transition ${av === this.selectedAvatar ? 'border-[#00f0ff] bg-[#00f0ff]/15 scale-105' : 'bg-slate-950/80 border-slate-800 hover:border-slate-600'}">
+            ${av}
+          </button>
+        `).join('');
+        container.querySelectorAll('.av-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.selectedAvatar = btn.dataset.av;
+            this.playFx('click');
+            this.renderAvatarPicker();
+          });
+        });
+      },
+
+      renderVehiclePicker() {
+        const container = document.getElementById('vehicle-picker');
+        if (!container) return;
+        container.innerHTML = VEHICLES.map(v => `
+          <button type="button" data-veh="${v.icon}"
+            class="veh-btn p-2 rounded-xl border-2 transition flex flex-col items-center gap-0.5 ${v.icon === this.selectedVehicle ? 'border-[#00f0ff] bg-[#00f0ff]/15 scale-105' : 'bg-slate-950/80 border-slate-800 hover:border-slate-600'}">
+            <span class="text-xl leading-none">${v.icon}</span>
+            <span class="font-mono-num text-[10px] font-bold text-slate-300">${v.name}</span>
+          </button>
+        `).join('');
+        container.querySelectorAll('.veh-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.selectedVehicle = btn.dataset.veh;
+            this.playFx('click');
+            this.renderVehiclePicker();
+          });
+        });
+      },
+
+      getRankedPlayers(sourcePlayers = this.players) {
+        return [...sourcePlayers].sort((a, b) => {
+          const scoreDiff = (b.score || 0) - (a.score || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          const correctDiff = (b.correctCount || 0) - (a.correctCount || 0);
+          if (correctDiff !== 0) return correctDiff;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ca');
+        });
+      },
+
+      captureBaselineRanks() {
+        const ranked = this.getRankedPlayers();
+        const ranks = {};
+        const scores = {};
+        ranked.forEach((p, idx) => {
+          ranks[p.id] = idx + 1;
+          scores[p.id] = p.score || 0;
+        });
+        this.baselineRanks = ranks;
+        this.baselineScores = scores;
+      },
+
+      getRaceStandings(qIdx, rankMap = this.baselineRanks) {
+        const ranked = this.getRankedPlayers();
+        const leaderScore = Math.max(1, ranked[0]?.score || 1);
+        const currentRanks = {};
+        let bestClimber = null;
+        let bestDelta = 0;
+
+        const items = ranked.map((p, idx) => {
+          const rank = idx + 1;
+          currentRanks[p.id] = rank;
+          const prevRank = rankMap?.[p.id];
+          const isNew = prevRank === undefined;
+          const delta = isNew ? 0 : (prevRank - rank);
+          if (delta > bestDelta) {
+            bestDelta = delta;
+            bestClimber = { name: p.name, delta };
+          }
+          const ans = p.answers?.[qIdx];
+          const gained = ans?.pts || 0;
+          const hit = Boolean(ans?.isCorrect);
+          const pct = Math.max(6, Math.min(94, Math.round(((p.score || 0) / leaderScore) * 90) + 4));
+          const prevPct = Math.max(6, Math.min(94, Math.round(((this.baselineScores?.[p.id] ?? p.score ?? 0) / leaderScore) * 90) + 4));
+          return {
+            ...p,
+            rank,
+            prevRank,
+            isNew,
+            delta,
+            gained,
+            hit,
+            pct,
+            prevPct,
+            prevScore: this.baselineScores?.[p.id] ?? p.score ?? 0,
+            gap: Math.max(0, (ranked[0]?.score || 0) - (p.score || 0))
+          };
+        });
+
+        return { items, currentRanks, bestClimber };
+      },
+
+      buildRaceRowHtml(p, mode = 'final') {
+        const isPrev = mode === 'prev';
+        const displayRank = isPrev ? (p.prevRank || p.rank) : p.rank;
+        const displayScore = isPrev ? p.prevScore : (p.score || 0);
+        const displayPct = isPrev ? p.prevPct : p.pct;
+
+        let deltaBadge = '';
+        let rowStateCls = 'border-slate-800 bg-slate-900/90';
+
+        if (isPrev) {
+          deltaBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">ABANS</span>`;
+        } else if (p.isNew) {
+          deltaBadge = `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-[#00f0ff]/15 text-[#00f0ff]">NOU</span>`;
+        } else if (p.delta > 0) {
+          deltaBadge = `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">▲ +${p.delta}</span>`;
+          rowStateCls = 'race-up';
+        } else if (p.delta < 0) {
+          deltaBadge = `<span class="text-[10px] font-black px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-400/40">▼ ${p.delta}</span>`;
+          rowStateCls = 'race-down';
+        } else {
+          deltaBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">=</span>`;
+        }
+
+        const trail = (!isPrev && p.hit)
+          ? `<span class="flame-trail text-sm">${(p.streak || 0) >= 2 ? '🔥🔥' : '⚡'}</span>`
+          : '';
+        const gainedText = (!isPrev && p.gained > 0)
+          ? `<span class="text-emerald-300 font-black">+${p.gained}</span>`
+          : `<span class="text-slate-500">${isPrev ? '' : '+0'}</span>`;
+
+        return `
+          <div data-player-id="${p.id}" class="race-row-flip relative rounded-xl border px-3 py-2 overflow-hidden ${rowStateCls}">
+            <div class="race-track-bg absolute inset-0 opacity-45 pointer-events-none"></div>
+            <div class="relative z-10 flex items-center gap-3">
+              <span class="w-7 text-center font-mono-num text-xs font-black text-[#ffb703]">#${displayRank}</span>
+              <div class="flex-1 relative h-8 flex items-center">
+                <div class="transition-all duration-700 ease-out inline-flex items-center gap-1.5 bg-slate-950 border border-[#00f0ff]/30 rounded-full px-2.5 py-1 shadow-md"
+                  style="margin-left: ${Math.max(0, (displayPct - 6) * 0.72)}%">
+                  ${trail}
+                  <span class="text-base leading-none">${p.vehicle || '🚀'}</span>
+                  <span class="font-game font-bold text-xs text-white whitespace-nowrap">${p.name}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 font-mono-num text-xs flex-shrink-0">
+                ${deltaBadge}
+                ${gainedText}
+                <span class="font-black text-[#00f0ff] w-16 text-right">${displayScore}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderTeacherRace(qIdx, { animateFlip = false } = {}) {
+        const box = document.getElementById('teacher-race-box');
+        const lanes = document.getElementById('teacher-race-lanes');
+        const overflow = document.getElementById('teacher-race-overflow');
+        const climberBadge = document.getElementById('teacher-race-climber');
+        const phaseBadge = document.getElementById('teacher-race-phase');
+        if (!box || !lanes) return;
+
+        if (this.players.length === 0) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        clearTimeout(this.raceFlipTimer);
+
+        const { items, bestClimber } = this.getRaceStandings(qIdx, this.baselineRanks);
+        const top = items.slice(0, 8);
+        const rest = items.slice(8);
+
+        climberBadge.textContent = bestClimber
+          ? `📈 Remuntada: ${bestClimber.name} (+${bestClimber.delta})`
+          : `🏁 ${items.length} corredors en pista`;
+
+        const renderOverflow = () => {
+          if (rest.length > 0) {
+            overflow.classList.remove('hidden');
+            overflow.innerHTML = rest.map(p => `
+              <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 font-semibold">
+                #${p.rank} ${p.vehicle || '🚀'} ${p.name} (${p.score || 0})
+              </span>
+            `).join('');
+          } else {
+            overflow.classList.add('hidden');
+          }
+        };
+
+        const applyFinalOrderWithFlip = () => {
+          const firstRects = new Map();
+          lanes.querySelectorAll('[data-player-id]').forEach(el => {
+            firstRects.set(el.dataset.playerId, el.getBoundingClientRect().top);
+          });
+
+          if (phaseBadge) phaseBadge.textContent = 'Classificació actualitzada';
+          lanes.innerHTML = top.map(p => this.buildRaceRowHtml(p, 'final')).join('');
+          renderOverflow();
+
+          const elements = Array.from(lanes.querySelectorAll('[data-player-id]'));
+          elements.forEach(el => {
+            const id = el.dataset.playerId;
+            const prevTop = firstRects.get(id);
+            if (prevTop === undefined) return;
+            const newTop = el.getBoundingClientRect().top;
+            const deltaY = prevTop - newTop;
+            if (Math.abs(deltaY) > 1) {
+              el.style.transition = 'none';
+              el.style.transform = `translateY(${deltaY}px)`;
+            }
+          });
+
+          void lanes.offsetHeight;
+
+          requestAnimationFrame(() => {
+            elements.forEach(el => {
+              el.style.transition = '';
+              el.style.transform = '';
+            });
+          });
+        };
+
+        box.classList.remove('hidden');
+
+        const shouldAnimate = animateFlip && this.raceAnimatedForQ !== qIdx && Object.keys(this.baselineRanks).length > 0;
+        if (shouldAnimate) {
+          this.raceAnimatedForQ = qIdx;
+          const prevOrdered = [...top].sort((a, b) => (a.prevRank ?? 999) - (b.prevRank ?? 999));
+          if (phaseBadge) phaseBadge.textContent = 'Abans de la pregunta';
+          lanes.innerHTML = prevOrdered.map(p => this.buildRaceRowHtml(p, 'prev')).join('');
+          renderOverflow();
+
+          this.raceFlipTimer = setTimeout(() => {
+            applyFinalOrderWithFlip();
+          }, 550);
+        } else {
+          applyFinalOrderWithFlip();
+        }
+      },
+
+      renderStudentRaceMini(qIdx) {
+        const container = document.getElementById('stu-race-mini');
+        const gapEl = document.getElementById('stu-race-gap');
+        if (!container || !this.student) return;
+
+        const { items } = this.getRaceStandings(qIdx, this.baselineRanks);
+        const myIdx = items.findIndex(p => p.id === this.student.id);
+        if (myIdx === -1) {
+          container.innerHTML = '';
+          return;
+        }
+        const me = items[myIdx];
+        const start = Math.max(0, myIdx - 1);
+        const windowItems = items.slice(start, start + 3);
+
+        gapEl.textContent = me.gap === 0 ? "👑 Líder!" : `A ${me.gap} pts del líder`;
+
+        container.innerHTML = windowItems.map(p => {
+          const isMe = p.id === this.student.id;
+          const deltaTxt = p.delta > 0 ? ` ▲+${p.delta}` : (p.delta < 0 ? ` ▼${p.delta}` : '');
+          return `
+            <div class="rounded-xl px-3 py-2 flex items-center justify-between gap-2 ${isMe ? 'bg-white/20 ring-2 ring-[#ffb703]' : 'bg-white/5'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono-num text-xs font-black text-[#ffb703]">#${p.rank}${deltaTxt}</span>
+                <span class="text-lg leading-none">${p.vehicle || '🚀'}</span>
+                <span class="font-game font-bold text-sm truncate">${p.name}${isMe ? ' (Tu)' : ''}</span>
+              </div>
+              <div class="flex items-center gap-2 font-mono-num text-xs font-black flex-shrink-0">
+                ${p.gained > 0 ? `<span class="text-emerald-300">+${p.gained}</span>` : ''}
+                <span>${p.score || 0} pts</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      },
+
+      bindForms() {
+        document.getElementById('form-student-join').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.handleStudentJoin();
+        });
+        document.getElementById('form-question').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.saveQuestionFromModal();
+        });
+      },
+
+      openTeacherPinModal() {
+        this.playFx('click');
+        document.getElementById('input-teacher-pin').value = '';
+        this.openModal('modal-pin');
+        setTimeout(() => document.getElementById('input-teacher-pin').focus(), 100);
+      },
+
+      verifyTeacherPin() {
+        const pin = document.getElementById('input-teacher-pin').value.trim();
+        if (pin === this.teacherPin) {
+          this.playFx('click');
+          this.closeModal('modal-pin');
+          this.showView('view-teacher');
+          document.getElementById('cfg-new-pin').value = this.teacherPin;
+          this.switchTeacherTab('game');
+          this.syncBankUX();
+        } else {
+          this.playFx('wrong');
+          this.toast("PIN incorrecte (per defecte: 1234)");
+        }
+      },
+
+      async saveTeacherPin() {
+        const newPin = document.getElementById('cfg-new-pin').value.trim();
+        if (!newPin) return this.toast("Introdueix un PIN vàlid");
+        this.teacherPin = newPin;
+        await this.saveTeacherConfigAndBank();
+        this.toast("PIN del professor actualitzat!");
+      },
+
+      switchTeacherTab(tab) {
+        const isGame = tab === 'game';
+        document.getElementById('teacher-tab-game').classList.toggle('hidden', !isGame);
+        document.getElementById('teacher-tab-bank').classList.toggle('hidden', isGame);
+        document.getElementById('tab-btn-game').className = isGame
+          ? "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-[#00f0ff] text-slate-950 shadow transition"
+          : "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+        document.getElementById('tab-btn-bank').className = !isGame
+          ? "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-[#00f0ff] text-slate-950 shadow transition"
+          : "px-4 py-2 rounded-xl font-game font-bold text-xs sm:text-sm uppercase tracking-wide bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+      },
+
+      getUniqueSubjects() {
+        return [...new Set(this.questions.map(q => q.materia).filter(Boolean))];
+      },
+
+      renderBlockCheckboxes() {
+        const overview = document.getElementById('step2-bank-overview');
+        if (!overview) return;
+        if (this.questions.length === 0) {
+          overview.innerHTML = `Carrega un banc al Pas 1 per preparar la partida.`;
+          document.getElementById('cfg-selected-count').textContent = "0";
+          return;
+        }
+        const meta = this.activeBankMeta || {};
+        overview.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-game font-bold text-white">${meta.curs || 'Curs'} · ${meta.tema || 'Banc actiu'}</div>
+              <div class="font-mono-num text-xs text-slate-400">Matèria: ${meta.materia || this.getUniqueSubjects().join(', ') || 'General'} · Professor: ${meta.professor || 'Docent'}</div>
+            </div>
+            <span class="font-mono-num text-xs font-bold px-3 py-1 rounded-lg bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/30">${this.questions.length} preguntes llestes</span>
+          </div>
+        `;
+        document.getElementById('cfg-selected-count').textContent = this.questions.length;
+      },
+
+      updateSelectedCount() {
+        document.getElementById('cfg-selected-count').textContent = this.questions.length;
+      },
+
+      showTeacherPanel(panelId) {
+        ['teacher-setup-panel', 'teacher-lobby-panel', 'teacher-live-panel', 'teacher-podium-panel'].forEach(p => {
+          document.getElementById(p).classList.toggle('hidden', p !== panelId);
+        });
+      },
+
+      async createNewGame() {
+        if (this.questions.length === 0) return this.toast("Primer has de triar o importar un banc de preguntes!");
+        const selectedQuestions = [...this.questions];
+        const timePerQ = parseInt(document.getElementById('cfg-time-per-q').value, 10) || 30;
+        const shufflePerStudent = Boolean(document.getElementById('cfg-shuffle-per-student')?.checked);
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+
+        this.roomCode = code;
+        this.roomData = {
+          code, status: 'lobby', paused: false, timePerQ, shufflePerStudent,
+          qIndex: 0, questionStartAt: 0, questions: selectedQuestions, createdAt: Date.now()
+        };
+        this.players = [];
+        this.baselineRanks = {};
+        this.baselineScores = {};
+        this.raceAnimatedForQ = -1;
+
+        if (useCloud) {
+          try {
+            await setDoc(this.roomDoc(code), this.roomData);
+            this.subscribeRoomAsTeacher(code);
+          } catch (e) {
+            this.toast("Error creant la sala a Firebase: " + e.message);
+            return;
+          }
+        }
+
+        document.getElementById('lobby-room-code').textContent = code;
+        const qrContainer = document.getElementById('lobby-qrcode');
+        qrContainer.innerHTML = '';
+        const joinUrl = `${window.location.origin}${window.location.pathname}?sala=${code}`;
+        new QRCode(qrContainer, { text: joinUrl, width: 160, height: 160 });
+
+        this.renderLobbyPlayers();
+        this.showTeacherPanel('teacher-lobby-panel');
+        this.playFx('click');
+        this.toast(`Sala ${code} creada!`);
+      },
+
+      subscribeRoomAsTeacher(code) {
+        this.cleanupListeners();
+        this.unsubRoom = onSnapshot(this.roomDoc(code), (snap) => {
+          if (snap.exists()) this.roomData = snap.data();
+        }, (err) => console.warn(err));
+
+        this.unsubPlayers = onSnapshot(this.playersCol(code), (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          this.players = list;
+          this.renderLobbyPlayers();
+          this.updateLiveStats();
+          if (this.roomData?.status === 'reveal') {
+            this.renderTeacherRace(this.roomData.qIndex, { animateFlip: false });
+          }
+        }, (err) => console.warn(err));
+      },
+
+      renderLobbyPlayers() {
+        document.getElementById('lobby-player-count').textContent = this.players.length;
+        const container = document.getElementById('lobby-players-list');
+        if (this.players.length === 0) {
+          container.innerHTML = `<div class="col-span-full text-center text-slate-500 font-medium py-6">Esperant que els alumnes s'hi uneixin...</div>`;
+          return;
+        }
+        container.innerHTML = this.players.map(p => `
+          <div class="animate-pop-in bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center gap-2.5">
+            <span class="text-2xl">${p.avatar || '🤖'}</span>
+            <div class="min-w-0">
+              <div class="font-game font-bold text-white text-sm truncate">${p.name}</div>
+              <div class="font-mono-num text-[10px] text-slate-400">${p.vehicle || '🚀'}</div>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      async startGame() {
+        if (!this.roomData) return;
+        this.captureBaselineRanks();
+        this.raceAnimatedForQ = -1;
+        this.roomData.status = 'playing';
+        this.roomData.qIndex = 0;
+        this.roomData.paused = false;
+        this.roomData.questionStartAt = Date.now();
+        if (useCloud) {
+          await updateDoc(this.roomDoc(this.roomCode), {
+            status: 'playing', qIndex: 0, paused: false, questionStartAt: this.roomData.questionStartAt
+          });
+        }
+        this.playFx('click');
+        this.showTeacherPanel('teacher-live-panel');
+        this.renderTeacherLiveQuestion();
+      },
+
+      renderTeacherLiveQuestion() {
+        const q = this.roomData.questions[this.roomData.qIndex];
+        document.getElementById('live-room-code').textContent = this.roomCode;
+        document.getElementById('live-q-block').textContent = q.materia || q.tema || 'TecnoQuiz';
+        document.getElementById('live-q-final-badge').classList.toggle('hidden', this.roomData.qIndex !== this.roomData.questions.length - 1);
+        document.getElementById('live-q-counter').textContent = `Pregunta ${this.roomData.qIndex + 1}/${this.roomData.questions.length}`;
+        document.getElementById('live-q-text').textContent = q.text;
+        document.getElementById('live-explanation-box').classList.add('hidden');
+        document.getElementById('teacher-race-box').classList.add('hidden');
+        document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
+        this.updateLiveStats();
+        this.startTeacherTimer();
+      },
+
+      updateLiveStats() {
+        if (!this.roomData || this.roomData.status === 'lobby' || this.roomData.status === 'finished') return;
+        const qIdx = this.roomData.qIndex;
+        const q = this.roomData.questions[qIdx];
+        const isReveal = this.roomData.status === 'reveal';
+
+        const counts = [0, 0, 0, 0];
+        let totalAnswered = 0;
+        this.players.forEach(p => {
+          const ans = p.answers?.[qIdx];
+          if (ans !== undefined && ans.choice >= 0 && ans.choice <= 3) {
+            counts[ans.choice]++;
+            totalAnswered++;
+          }
+        });
+
+        document.getElementById('live-answers-count').textContent = totalAnswered;
+        document.getElementById('live-total-players').textContent = this.players.length;
+
+        const container = document.getElementById('live-options-stats');
+        container.innerHTML = q.options.map((opt, idx) => {
+          const st = KAHOOT_STYLES[idx];
+          const pct = totalAnswered > 0 ? Math.round((counts[idx] / totalAnswered) * 100) : 0;
+          const isCorrect = idx === q.correct;
+          const highlight = isReveal ? (isCorrect ? 'ring-4 ring-emerald-400' : 'opacity-45') : '';
+          return `
+            <div class="rounded-2xl p-4 text-white shadow-md transition ${st.bg} ${highlight}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span class="font-game font-bold text-xl opacity-90">${st.shape}</span>
+                  <span class="font-bold text-base sm:text-lg">${opt}</span>
+                </div>
+                ${isReveal ? `<span class="font-mono-num font-black text-base">${isCorrect ? '✅ ' : ''}${counts[idx]} (${pct}%)</span>` : ''}
+              </div>
+              ${isReveal ? `<div class="mt-2 w-full h-2 bg-black/25 rounded-full overflow-hidden"><div class="h-full bg-white rounded-full transition-all duration-500" style="width:${pct}%"></div></div>` : ''}
+            </div>
+          `;
+        }).join('');
+      },
+
+      startTeacherTimer() {
+        clearInterval(this.timerInterval);
+        let remaining = this.roomData.timePerQ;
+        const badge = document.getElementById('live-timer-badge');
+        badge.textContent = remaining;
+        this.timerInterval = setInterval(() => {
+          if (this.roomData.paused || this.roomData.status !== 'playing') return;
+          const elapsed = Math.floor((Date.now() - this.roomData.questionStartAt) / 1000);
+          remaining = Math.max(0, this.roomData.timePerQ - elapsed);
+          badge.textContent = remaining;
+          if (remaining === 0) this.revealResults();
+        }, 250);
+      },
+
+      async togglePauseGame() {
+        if (!this.roomData) return;
+        this.roomData.paused = !this.roomData.paused;
+        document.getElementById('btn-live-pause').textContent = this.roomData.paused ? "▶ Reprendre" : "⏸ Pausar";
+        if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { paused: this.roomData.paused });
+      },
+
+      async revealResults() {
+        if (!this.roomData) return;
+        const wasAlreadyReveal = this.roomData.status === 'reveal';
+        this.roomData.status = 'reveal';
+        const q = this.roomData.questions[this.roomData.qIndex];
+        document.getElementById('live-explanation-text').textContent = q.explanation;
+        document.getElementById('live-explanation-box').classList.remove('hidden');
+        this.updateLiveStats();
+        this.renderTeacherRace(this.roomData.qIndex, { animateFlip: !wasAlreadyReveal });
+        if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { status: 'reveal' });
+      },
+
+      async nextQuestion() {
+        if (!this.roomData) return;
+        const nextIdx = this.roomData.qIndex + 1;
+        if (nextIdx >= this.roomData.questions.length) {
+          await this.finishGame();
+          return;
+        }
+        this.captureBaselineRanks();
+        this.roomData.qIndex = nextIdx;
+        this.roomData.status = 'playing';
+        this.roomData.paused = false;
+        this.roomData.questionStartAt = Date.now();
+        if (useCloud) {
+          await updateDoc(this.roomDoc(this.roomCode), {
+            qIndex: nextIdx, status: 'playing', paused: false, questionStartAt: this.roomData.questionStartAt
+          });
+        }
+        this.renderTeacherLiveQuestion();
+      },
+
+      async finishGame() {
+        clearInterval(this.timerInterval);
+        this.roomData.status = 'finished';
+        if (useCloud) await updateDoc(this.roomDoc(this.roomCode), { status: 'finished' });
+        this.showTeacherPanel('teacher-podium-panel');
+        this.renderTeacherPodium();
+        this.playFx('podium');
+        if (typeof confetti === 'function') confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+      },
+
+      renderTeacherPodium() {
+        const sorted = this.getRankedPlayers();
+        const totalQ = this.roomData?.questions?.length || 0;
+        const p1 = sorted[0], p2 = sorted[1], p3 = sorted[2];
+        const podiumHtml = [
+          p2 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p2.avatar}</div><div class="font-game font-bold text-white truncate">${p2.name}</div><div class="font-mono-num text-xs text-slate-300 mb-2">${p2.score || 0} XP</div><div class="h-28 rounded-t-2xl bg-gradient-to-b from-slate-300/30 to-slate-900 border-t-4 border-slate-300 flex items-center justify-center font-game font-bold text-3xl text-slate-200">#2</div></div>` : '',
+          p1 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-5xl mb-1">👑</div><div class="text-4xl mb-1">${p1.avatar}</div><div class="font-game font-bold text-lg text-white truncate">${p1.name}</div><div class="font-mono-num text-sm font-bold text-[#ffb703] mb-2">${p1.score || 0} XP</div><div class="h-44 rounded-t-2xl bg-gradient-to-b from-[#ffb703]/35 to-slate-900 border-t-4 border-[#ffb703] flex items-center justify-center font-game font-bold italic text-4xl text-[#ffb703] neon-amber">#1</div></div>` : '',
+          p3 ? `<div class="animate-pop-in flex-1 text-center"><div class="text-4xl mb-1">${p3.avatar}</div><div class="font-game font-bold text-white truncate">${p3.name}</div><div class="font-mono-num text-xs text-orange-300 mb-2">${p3.score || 0} XP</div><div class="h-20 rounded-t-2xl bg-gradient-to-b from-orange-500/30 to-slate-900 border-t-4 border-orange-400 flex items-center justify-center font-game font-bold text-3xl text-orange-300">#3</div></div>` : ''
+        ].join('');
+        document.getElementById('teacher-podium-visual').innerHTML = podiumHtml || `<p class="text-slate-500">Sense participants</p>`;
+
+        const tbody = document.getElementById('teacher-results-tbody');
+        tbody.innerHTML = sorted.map((p, i) => {
+          const correct = p.correctCount || 0;
+          const pct = totalQ > 0 ? Math.round((correct / totalQ) * 100) : 0;
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="p-3.5 font-mono-num font-bold text-slate-400">${medal}</td>
+              <td class="p-3.5 font-bold text-white">${p.avatar || '🤖'} ${p.vehicle || ''} ${p.name}</td>
+              <td class="p-3.5 font-mono-num text-emerald-300 font-bold">${correct} / ${totalQ}</td>
+              <td class="p-3.5 font-mono-num text-slate-300 font-bold">${pct}%</td>
+              <td class="p-3.5 text-right font-mono-num font-black text-[#00f0ff]">${p.score || 0}</td>
+            </tr>
+          `;
+        }).join('');
+      },
+
+      async cancelGame() {
+        const code = this.roomCode;
+        this.cleanupListeners();
+
+        if (this.roomData) {
+          this.roomData.status = 'cancelled';
+          this.roomData.paused = false;
+        }
+
+        if (useCloud && code) {
+          try {
+            await updateDoc(this.roomDoc(code), {
+              status: 'cancelled',
+              paused: false,
+              cancelledAt: Date.now()
+            });
+          } catch (e) {
+            console.warn("No s'ha pogut marcar la sala com a cancel·lada:", e.message);
+          }
+        }
+
+        this.roomCode = null;
+        this.roomData = null;
+        this.players = [];
+        this.baselineRanks = {};
+        this.baselineScores = {};
+        this.raceAnimatedForQ = -1;
+
+        this.showTeacherPanel('teacher-setup-panel');
+        this.toast("Partida cancel·lada. S'ha notificat als alumnes.");
+      },
+
+      async clearOldSessions() {
+        if (!useCloud || !this.roomCode) {
+          await this.cancelGame();
+          return this.toast("Dades locals netejades!");
+        }
+        try {
+          await updateDoc(this.roomDoc(this.roomCode), {
+            status: 'cancelled',
+            cancelledAt: Date.now()
+          }).catch(() => {});
+          const playersSnap = await getDocs(this.playersCol(this.roomCode));
+          for (const d of playersSnap.docs) await deleteDoc(d.ref);
+          await deleteDoc(this.roomDoc(this.roomCode));
+          this.roomCode = null;
+          this.roomData = null;
+          this.players = [];
+          this.showTeacherPanel('teacher-setup-panel');
+          this.toast("Sala i dades d'alumnes esborrades (RGPD).");
+        } catch (e) {
+          this.toast("No s'ha pogut esborrar la sala actual.");
+        }
+      },
+
+      openStudentJoin() {
+        this.playFx('click');
+        this.showView('view-student-join');
+      },
+
+      handleRoomCancelled(reason = "El professor ha cancel·lat la partida.") {
+        this.cleanupListeners();
+        this.roomCode = null;
+        this.roomData = null;
+        this.players = [];
+        this.student = null;
+        this.studentAnsweredStepIndex = -1;
+        this.studentLastChoice = -1;
+        this.studentLastPoints = 0;
+        this.studentLastCorrect = false;
+        this.studentLastElapsed = 0;
+
+        document.getElementById('stu-hud-score').textContent = '0';
+        document.getElementById('stu-hud-streak').classList.add('hidden');
+        document.getElementById('stu-waiting-reveal').classList.add('hidden');
+        document.getElementById('stu-paused-banner').classList.add('hidden');
+
+        this.playFx('wrong');
+        this.showView('view-student-join');
+        this.toast(reason);
+      },
+
+      async handleStudentJoin() {
+        const code = document.getElementById('join-room-code').value.trim();
+        const name = document.getElementById('join-student-name').value.trim();
+        if (!/^\d{6}$/.test(code)) return this.toast("El codi ha de tenir 6 xifres!");
+        if (!name) return this.toast("Escriu el teu nom!");
+        if (!useCloud) return this.toast("Cal connexió al núvol (Firebase) per unir-se a una sala en temps real.");
+
+        const roomSnap = await getDoc(this.roomDoc(code));
+        if (!roomSnap.exists()) return this.toast("No existeix cap sala amb aquest codi!");
+
+        const roomData = roomSnap.data();
+        if (roomData.status === 'cancelled') return this.toast("Aquesta sala ha estat cancel·lada pel professor.");
+
+        const totalQ = Array.isArray(roomData.questions) ? roomData.questions.length : 0;
+        const shuffle = roomData.shufflePerStudent !== false;
+        const questionOrder = this.buildQuestionOrder(totalQ, shuffle);
+
+        const studentId = currentUser?.uid || getOrCreateLocalUid();
+        this.roomCode = code;
+        this.studentAnsweredStepIndex = -1;
+        this.student = {
+          id: studentId, name, avatar: this.selectedAvatar, vehicle: this.selectedVehicle,
+          score: 0, streak: 0, correctCount: 0, answers: {}, questionOrder
+        };
+        await setDoc(doc(this.playersCol(code), studentId), this.student);
+
+        document.getElementById('stu-hud-avatar').textContent = this.student.avatar;
+        document.getElementById('stu-hud-name').textContent = this.student.name;
+        document.getElementById('stu-hud-group').textContent = `Sala ${code}`;
+        document.getElementById('stu-lobby-avatar').textContent = this.student.avatar;
+        document.getElementById('stu-lobby-code').textContent = code;
+        this.playFx('click');
+        this.showView('view-student-game');
+        this.showStudentStage('stu-stage-lobby');
+        this.subscribeRoomAsStudent(code);
+      },
+
+      showStudentStage(stageId) {
+        ['stu-stage-lobby', 'stu-stage-question', 'stu-stage-feedback', 'stu-stage-final'].forEach(s => {
+          document.getElementById(s).classList.toggle('hidden', s !== stageId);
+        });
+      },
+
+      subscribeRoomAsStudent(code) {
+        this.cleanupListeners();
+        let hadRoomSnapshot = false;
+
+        this.unsubRoom = onSnapshot(this.roomDoc(code), (snap) => {
+          if (!snap.exists()) {
+            if (hadRoomSnapshot) {
+              this.handleRoomCancelled("La sala s'ha tancat o cancel·lat.");
+            }
+            return;
+          }
+          hadRoomSnapshot = true;
+          const data = snap.data();
+          this.roomData = data;
+
+          if (data.status === 'cancelled') {
+            this.handleRoomCancelled("El professor ha cancel·lat la partida.");
+            return;
+          }
+          if (data.status === 'lobby') this.showStudentStage('stu-stage-lobby');
+          else if (data.status === 'playing') this.renderStudentQuestion();
+          else if (data.status === 'reveal') this.renderStudentFeedback();
+          else if (data.status === 'finished') this.renderStudentFinal();
+        }, (err) => console.warn(err));
+
+        this.unsubPlayers = onSnapshot(this.playersCol(code), (snap) => {
+          if (!this.roomCode) return;
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          this.players = list;
+          const me = list.find(p => p.id === this.student?.id);
+          if (me && Array.isArray(me.questionOrder) && this.student) {
+            this.student.questionOrder = me.questionOrder;
+          }
+          this.updateStudentLockedProgress();
+        }, (err) => console.warn(err));
+      },
+
+      updateStudentLockedProgress() {
+        if (!this.roomData || this.roomData.status !== 'playing') return;
+        const stepIdx = this.roomData.qIndex;
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        if (this.studentAnsweredStepIndex !== stepIdx) return;
+
+        const total = Math.max(1, this.players.length);
+        const answeredCount = this.players.filter(p => p.answers?.[canonicalQIdx] !== undefined).length;
+        const pct = Math.min(100, Math.round((answeredCount / total) * 100));
+
+        const countEl = document.getElementById('stu-locked-count');
+        const progEl = document.getElementById('stu-locked-progress');
+        const timeEl = document.getElementById('stu-locked-time');
+        if (countEl) {
+          countEl.textContent = answeredCount >= total
+            ? `✅ Tothom ha respost (${answeredCount}/${total})`
+            : `${answeredCount} / ${total} alumnes han respost`;
+        }
+        if (progEl) progEl.style.width = `${pct}%`;
+        if (timeEl) {
+          const secs = (this.studentLastElapsed || 0).toFixed(1).replace('.', ',');
+          timeEl.textContent = `Temps de resposta: ${secs} s`;
+        }
+      },
+
+      renderStudentQuestion() {
+        const stepIdx = this.roomData.qIndex;
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        const q = this.roomData.questions[canonicalQIdx];
+        this.showStudentStage('stu-stage-question');
+        document.getElementById('stu-q-block').textContent = q.materia || q.tema || 'TecnoQuiz';
+        document.getElementById('stu-q-final-badge').classList.toggle('hidden', stepIdx !== this.roomData.questions.length - 1);
+        document.getElementById('stu-q-counter').textContent = `Pregunta ${stepIdx + 1}/${this.roomData.questions.length}`;
+        document.getElementById('stu-q-text').textContent = q.text;
+        document.getElementById('stu-paused-banner').classList.toggle('hidden', !this.roomData.paused);
+
+        const alreadyAnswered = this.studentAnsweredStepIndex === stepIdx;
+        document.getElementById('stu-waiting-reveal').classList.toggle('hidden', !alreadyAnswered);
+
+        const grid = document.getElementById('stu-options-grid');
+        grid.innerHTML = q.options.map((opt, idx) => {
+          const st = KAHOOT_STYLES[idx];
+          const isSelected = alreadyAnswered && this.studentLastChoice === idx;
+          const isDimmed = alreadyAnswered && this.studentLastChoice !== idx;
+          const stateCls = isSelected
+            ? 'ring-4 ring-[#00f0ff] scale-[1.02] brightness-110 z-10'
+            : (isDimmed ? 'opacity-25 scale-[0.97]' : '');
+          const badgeHtml = isSelected
+            ? `<span class="ml-auto flex-shrink-0 font-mono-num text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-950/80 text-[#00f0ff] border border-[#00f0ff]/60">La teva resposta ✓</span>`
+            : '';
+          return `
+            <button type="button" data-opt-idx="${idx}" ${alreadyAnswered || this.roomData.paused ? 'disabled' : ''}
+              onclick="app.submitStudentAnswer(${idx})"
+              class="btn-3d ${st.cls} ${stateCls} text-white rounded-2xl p-5 sm:p-6 text-left shadow-xl flex items-center gap-4 min-h-[84px]">
+              <span class="w-10 h-10 rounded-xl bg-black/25 flex items-center justify-center font-game font-bold text-xl flex-shrink-0">${st.shape}</span>
+              <span class="font-bold text-base sm:text-lg leading-snug">${opt}</span>
+              ${badgeHtml}
+            </button>
+          `;
+        }).join('');
+
+        if (alreadyAnswered) this.updateStudentLockedProgress();
+        this.startStudentTimer();
+      },
+
+      startStudentTimer() {
+        clearInterval(this.timerInterval);
+        const bar = document.getElementById('stu-timer-bar');
+        const num = document.getElementById('stu-timer-num');
+        this.timerInterval = setInterval(() => {
+          if (!this.roomData || this.roomData.paused || this.roomData.status !== 'playing') return;
+          const elapsed = (Date.now() - this.roomData.questionStartAt) / 1000;
+          const rem = Math.max(0, this.roomData.timePerQ - elapsed);
+          num.textContent = Math.ceil(rem);
+          const pct = (rem / this.roomData.timePerQ) * 100;
+          bar.style.width = `${pct}%`;
+          if (pct < 25) {
+            bar.className = "h-full bg-gradient-to-r from-[#ff2a85] to-orange-500 transition-all duration-200";
+            num.className = "flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#ff2a85] text-[#ff2a85] animate-pulse font-game font-bold text-2xl flex items-center justify-center";
+          } else {
+            bar.className = "h-full bg-gradient-to-r from-[#00f0ff] to-sky-500 transition-all duration-200";
+            num.className = "flex-shrink-0 w-14 h-14 rounded-2xl bg-slate-950 border-2 border-[#00f0ff]/50 text-[#00f0ff] font-game font-bold text-2xl flex items-center justify-center";
+          }
+
+          if (this.studentAnsweredStepIndex === this.roomData.qIndex && this.studentLastChoice >= 0) {
+            const chosenBtn = document.querySelector(`#stu-options-grid button[data-opt-idx="${this.studentLastChoice}"]`);
+            if (chosenBtn) chosenBtn.classList.toggle('locked-tension', rem > 0 && rem <= 5);
+          }
+        }, 200);
+      },
+
+      async submitStudentAnswer(choice) {
+        const stepIdx = this.roomData.qIndex;
+        if (this.studentAnsweredStepIndex === stepIdx || this.roomData.paused) return;
+        this.studentAnsweredStepIndex = stepIdx;
+
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        const q = this.roomData.questions[canonicalQIdx];
+        const elapsed = Math.min(this.roomData.timePerQ, (Date.now() - this.roomData.questionStartAt) / 1000);
+        this.studentLastElapsed = elapsed;
+        const isCorrect = choice === q.correct;
+        let pts = 0;
+        if (isCorrect) {
+          const baseByDiff = { 'Fàcil': 400, 'Mitjana': 500, 'Difícil': 700 };
+          const basePts = baseByDiff[q.difficulty] || 500;
+
+          const effectiveElapsed = Math.max(0, elapsed - 2);
+          const effectiveTotal = Math.max(1, this.roomData.timePerQ - 2);
+          const timeRatio = Math.max(0, 1 - effectiveElapsed / effectiveTotal);
+          const speedBonus = Math.round(500 * timeRatio);
+
+          this.student.streak = (this.student.streak || 0) + 1;
+          const streakBonus = Math.min(300, (this.student.streak - 1) * 100);
+
+          const isLastQ = stepIdx === this.roomData.questions.length - 1;
+          const multiplier = isLastQ ? 2 : 1;
+
+          pts = (basePts + speedBonus + streakBonus) * multiplier;
+          this.student.score = (this.student.score || 0) + pts;
+          this.student.correctCount = (this.student.correctCount || 0) + 1;
+        } else {
+          this.student.streak = 0;
+        }
+
+        this.studentLastChoice = choice;
+        this.studentLastPoints = pts;
+        this.studentLastCorrect = isCorrect;
+        this.student.answers[canonicalQIdx] = { choice, isCorrect, pts, stepIndex: stepIdx };
+
+        document.getElementById('stu-hud-score').textContent = this.student.score.toLocaleString('ca-ES');
+        const streakEl = document.getElementById('stu-hud-streak');
+        if (this.student.streak >= 1) {
+          streakEl.textContent = this.student.streak >= 2 ? `🔥 x${this.student.streak} ON FIRE` : `⚡ x1`;
+          streakEl.classList.remove('hidden');
+          streakEl.classList.toggle('animate-fire', this.student.streak >= 2);
+        } else {
+          streakEl.classList.add('hidden');
+        }
+
+        this.playFx('click');
+        this.renderStudentQuestion();
+
+        if (useCloud) await setDoc(doc(this.playersCol(this.roomCode), this.student.id), this.student);
+      },
+
+      renderStudentFeedback() {
+        const stepIdx = this.roomData.qIndex;
+        const canonicalQIdx = this.getStudentCanonicalIndex(stepIdx);
+        const q = this.roomData.questions[canonicalQIdx];
+        const card = document.getElementById('stu-stage-feedback');
+        const tag = document.getElementById('stu-fb-tag');
+        const answered = this.studentAnsweredStepIndex === stepIdx;
+        const ok = answered && this.studentLastCorrect;
+
+        if (ok) {
+          card.className = "animate-pop-in rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2 border-[#10b981] bg-gradient-to-b from-emerald-950/95 to-slate-950/95";
+          tag.className = "inline-block font-mono-num text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 mb-2";
+          tag.textContent = this.student.streak >= 2 ? `ON FIRE · COMBO x${this.student.streak}` : "RESPOSTA CORRECTA";
+          this.playFx('correct');
+          if (this.student.streak >= 2 && typeof confetti === 'function') {
+            confetti({ particleCount: 65, spread: 65, origin: { y: 0.7 } });
+          }
+        } else {
+          card.className = "animate-shake rounded-3xl shadow-2xl p-7 sm:p-10 text-center text-white border-2 border-[#ff2a85] bg-gradient-to-b from-rose-950/95 to-slate-950/95";
+          tag.className = "inline-block font-mono-num text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 mb-2";
+          tag.textContent = answered ? "COMBO TRENCAT" : "TEMPS ESGOTAT";
+          this.playFx('wrong');
+        }
+
+        document.getElementById('stu-fb-icon').textContent = ok ? (this.student.streak >= 2 ? '🔥' : '⚡') : (answered ? '💥' : '⏰');
+        document.getElementById('stu-fb-title').textContent = ok ? 'Correcte!' : (answered ? 'Incorrecte' : 'Temps esgotat');
+        document.getElementById('stu-fb-points').textContent = ok ? `+${this.studentLastPoints} punts` : '+0 punts';
+        document.getElementById('stu-fb-explanation').textContent = q.explanation;
+
+        const sorted = this.getRankedPlayers();
+        const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
+        document.getElementById('stu-fb-rank').textContent = rank > 0 ? `Posició actual: #${rank} de ${sorted.length}` : '';
+        this.renderStudentRaceMini(canonicalQIdx);
+        this.showStudentStage('stu-stage-feedback');
+      },
+
+      renderStudentFinal() {
+        const sorted = this.getRankedPlayers();
+        const rank = sorted.findIndex(p => p.id === this.student.id) + 1;
+        document.getElementById('stu-final-rank').textContent = `Has quedat en ${rank}a posició!`;
+        document.getElementById('stu-final-score').textContent = `Puntuació total: ${this.student.score.toLocaleString('ca-ES')} punts · ${this.student.correctCount} encerts`;
+        document.getElementById('stu-final-podium').innerHTML = sorted.slice(0, 3).map((p, i) => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+            <span class="font-game font-bold text-white">${['🥇','🥈','🥉'][i]} ${p.avatar || ''} ${p.vehicle || ''} ${p.name}</span>
+            <span class="font-mono-num font-bold text-[#00f0ff]">${p.score || 0} pts</span>
+          </div>
+        `).join('');
+        this.showStudentStage('stu-stage-final');
+        this.playFx('podium');
+        if (rank <= 3 && typeof confetti === 'function') confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+      },
+
+      populateBankFilters() {
+        const subjects = this.getUniqueSubjects();
+        const dl = document.getElementById('subjects-datalist');
+        if (dl) dl.innerHTML = subjects.map(s => `<option value="${s}">`).join('');
+      },
+
+      renderQuestionBank() {
+        document.getElementById('bank-count-badge').textContent = this.questions.length;
+        const fDiff = document.getElementById('bank-filter-diff').value;
+        const filtered = this.questions.filter(q =>
+          (fDiff === 'ALL' || (q.difficulty || 'Mitjana') === fDiff)
+        );
+        const list = document.getElementById('bank-list');
+        if (this.questions.length === 0) {
+          list.innerHTML = `
+            <div class="glass-panel rounded-2xl border border-dashed border-slate-700 p-10 text-center space-y-2">
+              <div class="text-4xl">📚</div>
+              <h3 class="font-game font-bold text-lg text-white">Cap banc de preguntes actiu</h3>
+              <p class="text-sm text-slate-400">Carrega un paquet del manifest a dalt, importa un fitxer JSON/CSV o crea una pregunta manual.</p>
+            </div>
+          `;
+          return;
+        }
+        list.innerHTML = filtered.map((q, i) => `
+          <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono-num text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#00f0ff]/15 text-[#00f0ff]">${q.materia || q.tema || "General"}</span>
+                <span class="font-mono-num text-[11px] font-bold px-2.5 py-0.5 rounded bg-slate-800 text-slate-300">${q.difficulty || 'Mitjana'}</span>
+              </div>
+              <h4 class="font-bold text-white">${i + 1}. ${q.text}</h4>
+              <p class="font-mono-num text-xs text-emerald-300">✅ Correcta: ${q.options[q.correct]}</p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <button onclick="app.openQuestionModal('${q.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs">Editar</button>
+              <button onclick="app.deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs">Eliminar</button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      openQuestionModal(id = null) {
+        const isEdit = Boolean(id);
+        document.getElementById('modal-q-title').textContent = isEdit ? 'Editar pregunta' : 'Nova pregunta';
+        document.getElementById('q-edit-id').value = id || '';
+        if (isEdit) {
+          const q = this.questions.find(x => x.id === id);
+          document.getElementById('q-edit-materia').value = q.materia || '';
+          document.getElementById('q-edit-diff').value = q.difficulty || 'Mitjana';
+          document.getElementById('q-edit-text').value = q.text;
+          document.getElementById('q-edit-opt0').value = q.options[0];
+          document.getElementById('q-edit-opt1').value = q.options[1];
+          document.getElementById('q-edit-opt2').value = q.options[2];
+          document.getElementById('q-edit-opt3').value = q.options[3];
+          document.getElementById('q-edit-correct').value = String(q.correct);
+          document.getElementById('q-edit-exp').value = q.explanation;
+        } else {
+          document.getElementById('form-question').reset();
+        }
+        this.openModal('modal-question');
+      },
+
+      async saveQuestionFromModal() {
+        const id = document.getElementById('q-edit-id').value;
+        const obj = {
+          id: id || 'q_' + Date.now(),
+          curs: this.activeBankMeta?.curs || 'General',
+          materia: document.getElementById('q-edit-materia').value.trim(),
+          tema: this.activeBankMeta?.tema || 'Banc manual',
+          professor: this.activeBankMeta?.professor || 'Oriol Gómez',
+          difficulty: document.getElementById('q-edit-diff').value,
+          text: document.getElementById('q-edit-text').value.trim(),
+          options: [
+            document.getElementById('q-edit-opt0').value.trim(),
+            document.getElementById('q-edit-opt1').value.trim(),
+            document.getElementById('q-edit-opt2').value.trim(),
+            document.getElementById('q-edit-opt3').value.trim()
+          ],
+          correct: parseInt(document.getElementById('q-edit-correct').value, 10),
+          explanation: document.getElementById('q-edit-exp').value.trim()
+        };
+        if (id) {
+          const idx = this.questions.findIndex(x => x.id === id);
+          if (idx >= 0) this.questions[idx] = obj;
+        } else {
+          this.questions.push(obj);
+        }
+        if (!this.activeBankMeta) {
+          this.activeBankMeta = { id: 'manual', curs: 'Personalitzat', materia: 'Tecnologia i Digitalització', tema: 'Banc manual', professor: 'Oriol Gómez', origen: 'Manual' };
+        }
+        this.closeModal('modal-question');
+        this.bankPickerExpanded = false;
+        this.syncBankUX();
+        await this.saveTeacherConfigAndBank();
+        this.toast("Pregunta desada correctament!");
+      },
+
+      async deleteQuestion(id) {
+        this.questions = this.questions.filter(q => q.id !== id);
+        if (this.questions.length === 0) {
+          this.activeBankMeta = null;
+          this.bankPickerExpanded = true;
+        }
+        this.syncBankUX();
+        await this.saveTeacherConfigAndBank();
+        this.toast("Pregunta eliminada.");
+      },
+
+      downloadFile(filename, content, type) {
+        const blob = new Blob([content], { type });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      },
+
+      escapeCSV(value) {
+        const str = String(value ?? '');
+        return `"${str.replace(/"/g, '""')}"`;
+      },
+
+      exportRankingCSV() {
+        const ranked = this.getRankedPlayers();
+        if (ranked.length === 0) return this.toast("No hi ha jugadors per exportar.");
+
+        const totalQ = this.roomData?.questions?.length || 0;
+        const room = this.roomCode || 'sessio';
+        const bankTitle = this.activeBankMeta
+          ? `${this.activeBankMeta.curs || ''} - ${this.activeBankMeta.tema || ''}`.trim()
+          : 'Banc actiu';
+
+        const headers = ["Posicio", "Jugador", "Avatar", "Encerts", "Total_Preguntes", "Precisio_pct", "Puntuacio", "Sala", "Banc"];
+        const lines = [headers.map(h => this.escapeCSV(h)).join(';')];
+
+        ranked.forEach((p, idx) => {
+          const correct = p.correctCount || 0;
+          const accuracy = totalQ > 0 ? Math.round((correct / totalQ) * 100) : 0;
+          lines.push([idx + 1, p.name || 'Anònim', p.avatar || '', correct, totalQ, accuracy, p.score || 0, room, bankTitle].map(v => this.escapeCSV(v)).join(';'));
+        });
+
+        const stamp = new Date().toISOString().slice(0, 10);
+        this.downloadFile(`tecnoquiz_ranquing_${room}_${stamp}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8;');
+        this.toast("Rànquing CSV descarregat!");
+      },
+
+      exportResultsJSON() {
+        const sorted = this.getRankedPlayers();
+        this.downloadFile(`tecnoquiz_resultats_${this.roomCode}.json`, JSON.stringify(sorted, null, 2), 'application/json');
+      },
+
+      exportQuestionsJSON() {
+        this.downloadFile('tecnoquiz_preguntes.json', JSON.stringify(this.questions, null, 2), 'application/json');
+      },
+
+      parseCSV(text) {
+        const clean = text.replace(/^\uFEFF/, '');
+        const firstLine = clean.split(/\r?\n/)[0] || '';
+        const delim = (firstLine.match(/;/g)?.length || 0) > (firstLine.match(/,/g)?.length || 0) ? ';' : ',';
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          const next = clean[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') { cell += '"'; i++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { cell += ch; }
+          } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === delim) { row.push(cell); cell = ''; }
+            else if (ch === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = ''; }
+            else { cell += ch; }
+          }
+        }
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell.replace(/\r$/, ''));
+          rows.push(row);
+        }
+        return rows;
+      },
+
+      downloadCSVTemplate() {
+        const headers = ["curs", "materia", "tema", "professor", "dificultat", "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"];
+        const sample = [
+          "2n ESO", "Tecnologia i Digitalització", "Programació i Robòtica", "Oriol Gómez", "Mitjana",
+          "Quina estructura repeteix un bloc mentre es compleix una condició?",
+          "Bucle while", "Condicional if", "Variable", "Comentari", "A",
+          "El bucle while avalua la condició abans de cada iteració."
+        ];
+        const csv = '\uFEFF' + [headers, sample].map(r => r.map(v => this.escapeCSV(v)).join(';')).join('\r\n');
+        this.downloadFile('plantilla_tecnoquiz.csv', csv, 'text/csv;charset=utf-8;');
+        this.toast("Plantilla CSV descarregada!");
+      },
+
+      exportQuestionsCSV() {
+        const headers = ["curs", "materia", "tema", "professor", "dificultat", "pregunta", "optA", "optB", "optC", "optD", "correcta", "explicacio"];
+        const rows = [headers.map(h => this.escapeCSV(h)).join(';')];
+        this.questions.forEach(q => {
+          const meta = this.activeBankMeta || {};
+          rows.push([
+            q.curs || meta.curs || 'General', q.materia || meta.materia || 'Tecnologia i Digitalització',
+            q.tema || meta.tema || 'General', q.professor || meta.professor || 'Docent',
+            q.difficulty || 'Mitjana', q.text || '',
+            q.options?.[0] || '', q.options?.[1] || '', q.options?.[2] || '', q.options?.[3] || '',
+            ['A', 'B', 'C', 'D'][q.correct] ?? 'A', q.explanation || ''
+          ].map(v => this.escapeCSV(v)).join(';'));
+        });
+        this.downloadFile('tecnoquiz_preguntes.csv', '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8;');
+      },
+
+      async importQuestionsFile(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        const valid = [];
+        const errors = [];
+        let meta = {
+          curs: 'General',
+          materia: 'Tecnologia i Digitalització',
+          tema: file.name.replace(/\.(csv|json)$/i, ''),
+          professor: 'Docent',
+          origen: file.name.toLowerCase().endsWith('.csv') ? 'CSV' : 'JSON'
+        };
+
+        try {
+          if (file.name.toLowerCase().endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            const norm = this.normalizeQuestionList(parsed);
+            norm.forEach((q, i) => {
+              const missingOpt = q.options.some(o => !String(o || '').trim());
+              if (!q.text.trim()) errors.push(`Pregunta #${i + 1}: enunciat buit.`);
+              else if (missingOpt) errors.push(`Pregunta #${i + 1}: falta alguna de les 4 opcions.`);
+              else valid.push(q);
+            });
+            if (parsed && !Array.isArray(parsed)) {
+              meta.curs = parsed.curs || meta.curs;
+              meta.materia = parsed.materia || meta.materia;
+              meta.tema = parsed.tema || meta.tema;
+              meta.professor = parsed.professor || meta.professor;
+            }
+          } else if (file.name.toLowerCase().endsWith('.csv')) {
+            const rows = this.parseCSV(text);
+            if (rows.length < 2) return this.toast("El CSV ha de tenir capçalera i almenys una pregunta.");
+            const headers = rows[0].map(h => h.trim().toLowerCase().replace(/^\uFEFF/, ''));
+            const idx = (names) => {
+              for (const n of names) { const i = headers.indexOf(n); if (i !== -1) return i; }
+              return -1;
+            };
+            const cCurs = idx(['curs', 'course']), cMateria = idx(['materia', 'subject']), cTema = idx(['tema', 'tematica']);
+            const cProf = idx(['professor', 'prof', 'teacher']), cDiff = idx(['dificultat', 'difficulty']);
+            const cPreg = idx(['pregunta', 'text', 'enunciat']), cA = idx(['opta', 'opt0', 'a', 'opcio_a']);
+            const cB = idx(['optb', 'opt1', 'b', 'opcio_b']), cC = idx(['optc', 'opt2', 'c', 'opcio_c']);
+            const cD = idx(['optd', 'opt3', 'd', 'opcio_d']), cCorr = idx(['correcta', 'correct', 'resposta']);
+            const cExp = idx(['explicacio', 'explanation']);
+
+            const mapCorr = { A: 0, B: 1, C: 2, D: 3, '0': 0, '1': 1, '2': 2, '3': 3 };
+
+            for (let r = 1; r < rows.length; r++) {
+              const row = rows[r];
+              if (row.every(cell => !cell.trim())) continue;
+              const rowNum = r + 1;
+              const textQ = cPreg >= 0 ? row[cPreg]?.trim() : '';
+              const opts = [
+                cA >= 0 ? row[cA]?.trim() || '' : '',
+                cB >= 0 ? row[cB]?.trim() || '' : '',
+                cC >= 0 ? row[cC]?.trim() || '' : '',
+                cD >= 0 ? row[cD]?.trim() || '' : ''
+              ];
+              const rawCorr = (cCorr >= 0 ? row[cCorr]?.trim().toUpperCase() : '');
+
+              if (!textQ) { errors.push(`Fila ${rowNum}: enunciat buit.`); continue; }
+              if (opts.some(o => !o)) { errors.push(`Fila ${rowNum}: falta alguna opció (A, B, C o D).`); continue; }
+              if (!(rawCorr in mapCorr)) { errors.push(`Fila ${rowNum}: 'correcta' (${rawCorr || 'buit'}) ha de ser A, B, C o D.`); continue; }
+
+              valid.push({
+                id: `csv_${Date.now()}_${r}`,
+                curs: (cCurs >= 0 ? row[cCurs]?.trim() : '') || 'General',
+                materia: (cMateria >= 0 ? row[cMateria]?.trim() : '') || 'Tecnologia i Digitalització',
+                tema: (cTema >= 0 ? row[cTema]?.trim() : '') || meta.tema,
+                professor: (cProf >= 0 ? row[cProf]?.trim() : '') || 'Docent',
+                difficulty: (cDiff >= 0 ? row[cDiff]?.trim() : '') || 'Mitjana',
+                text: textQ,
+                options: opts,
+                correct: mapCorr[rawCorr],
+                explanation: cExp >= 0 ? row[cExp]?.trim() || '' : ''
+              });
+            }
+
+            if (valid.length > 0) {
+              meta.curs = valid[0].curs;
+              meta.materia = valid[0].materia;
+              meta.tema = valid[0].tema;
+              meta.professor = valid[0].professor;
+            }
+          } else {
+            return this.toast("Usa un fitxer .json o .csv.");
+          }
+        } catch (err) {
+          return this.toast("Error llegint el fitxer: " + err.message);
+        } finally {
+          e.target.value = '';
+        }
+
+        this.pendingImport = { valid, errors, meta };
+        this.openImportPreviewModal();
+      },
+
+      openImportPreviewModal() {
+        if (!this.pendingImport) return;
+        const { valid, errors, meta } = this.pendingImport;
+        document.getElementById('imp-meta-curs').value = meta.curs || '';
+        document.getElementById('imp-meta-materia').value = meta.materia || '';
+        document.getElementById('imp-meta-tema').value = meta.tema || '';
+        document.getElementById('imp-meta-prof').value = meta.professor || '';
+
+        document.getElementById('imp-summary-bar').innerHTML = `
+          <span class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ ${valid.length} preguntes vàlides</span>
+          ${errors.length > 0 ? `<span class="px-3 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">⚠ ${errors.length} files amb error</span>` : ''}
+        `;
+
+        const errBox = document.getElementById('imp-errors-box');
+        if (errors.length > 0) {
+          errBox.innerHTML = errors.map(err => `<div>• ${err}</div>`).join('');
+          errBox.classList.remove('hidden');
+        } else {
+          errBox.classList.add('hidden');
+        }
+
+        document.getElementById('imp-sample-box').innerHTML = valid.slice(0, 5).map((q, i) => `
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs">
+            <div class="font-bold text-white">${i + 1}. ${q.text}</div>
+            <div class="text-emerald-300 font-mono-num mt-1">Correcta: ${['A','B','C','D'][q.correct]} · ${q.options[q.correct]}</div>
+          </div>
+        `).join('') + (valid.length > 5 ? `<div class="text-center text-xs text-slate-500 font-mono-num">... i ${valid.length - 5} preguntes més</div>` : '');
+
+        document.getElementById('btn-imp-replace').disabled = valid.length === 0;
+        document.getElementById('btn-imp-append').disabled = valid.length === 0;
+        this.openModal('modal-import-preview');
+      },
+
+      async confirmImport(mode = 'replace') {
+        if (!this.pendingImport || this.pendingImport.valid.length === 0) return;
+        const curs = document.getElementById('imp-meta-curs').value.trim() || 'General';
+        const materia = document.getElementById('imp-meta-materia').value.trim() || 'Tecnologia i Digitalització';
+        const tema = document.getElementById('imp-meta-tema').value.trim() || 'Banc CSV';
+        const professor = document.getElementById('imp-meta-prof').value.trim() || 'Docent';
+        const saveCloud = document.getElementById('imp-save-cloud').checked;
+
+        const questions = this.pendingImport.valid.map(q => ({ ...q, curs, materia, tema, professor }));
+        const bankId = `banc_${Date.now()}`;
+
+        if (saveCloud && useCloud) {
+          try {
+            await setDoc(doc(db, 'bancs', bankId), {
+              id: bankId, curs, materia, tema, professor,
+              origen: this.pendingImport.meta.origen || 'CSV',
+              preguntes: questions,
+              createdAt: Date.now()
+            });
+            await this.loadCloudBanks();
+          } catch (e) {
+            console.warn("No s'ha pogut desar el banc a Firestore:", e.message);
+          }
+        }
+
+        if (mode === 'append') {
+          this.questions = [...this.questions, ...questions];
+        } else {
+          this.questions = questions;
+          this.activeBankMeta = { id: bankId, curs, materia, tema, professor, origen: saveCloud && useCloud ? 'Firestore (CSV)' : 'CSV local' };
+        }
+
+        this.pendingImport = null;
+        this.bankPickerExpanded = false;
+        this.closeModal('modal-import-preview');
+        this.syncBankUX();
+        await this.saveTeacherConfigAndBank();
+        this.toast(`Carregades ${questions.length} preguntes${saveCloud && useCloud ? ' i desades al núvol' : ''}!`);
+      }
+    };
+
+    window.app = app;
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+  <script>
+    window.addEventListener('keydown', (e) => {
+      const gameSec = document.getElementById('view-student-game');
+      const qStage = document.getElementById('stu-stage-question');
+      if (!gameSec || !qStage || gameSec.classList.contains('hidden') || qStage.classList.contains('hidden')) return;
+      const map = { '1': 0, 'a': 0, 'A': 0, '2': 1, 'b': 1, 'B': 1, '3': 2, 'c': 2, 'C': 2, '4': 3, 'd': 3, 'D': 3 };
+      if (Object.prototype.hasOwnProperty.call(map, e.key) && window.app && typeof window.app.submitStudentAnswer === 'function') {
+        const btns = document.querySelectorAll('#stu-options-grid button:not(:disabled)');
+        if (btns.length === 4) {
+          e.preventDefault();
+          window.app.submitStudentAnswer(map[e.key]);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
