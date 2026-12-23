@@ -374,11 +374,7 @@
         </div>
 
         <div class="bg-slate-950/60 border border-white/15 rounded-2xl p-4 text-left max-w-xl mx-auto">
-          <div class="flex items-center justify-between font-mono-num text-xs font-bold uppercase tracking-wider text-slate-200 mb-2.5">
-            <span>🏁 Cursa en directe · El teu tram</span>
-            <span id="stu-race-gap" class="text-[#ffb703]"></span>
-          </div>
-          <div id="stu-race-mini" class="space-y-2"></div>
+          <div id="stu-race-mini" class="race-row-flip"></div>
         </div>
       </div>
 
@@ -1018,6 +1014,8 @@
       baselineRanks: {},
       baselineScores: {},
       raceAnimatedForQ: -1,
+      studentRaceAnimatedForQ: -1,
+      studentRaceTimer: null,
       raceFlipTimer: null,
       roomCode: null,
       roomData: null,
@@ -1444,6 +1442,7 @@
         if (this.unsubPlayers) { this.unsubPlayers(); this.unsubPlayers = null; }
         clearInterval(this.timerInterval);
         clearTimeout(this.raceFlipTimer);
+        clearTimeout(this.studentRaceTimer);
       },
 
       roomDoc(code) { return doc(db, 'sales', code); },
@@ -1724,38 +1723,62 @@
 
       renderStudentRaceMini(qIdx) {
         const container = document.getElementById('stu-race-mini');
-        const gapEl = document.getElementById('stu-race-gap');
         if (!container || !this.student) return;
 
-        const { items } = this.getRaceStandings(qIdx, this.baselineRanks);
-        const myIdx = items.findIndex(p => p.id === this.student.id);
+        clearTimeout(this.studentRaceTimer);
+
+        const ranked = this.getRankedPlayers();
+        const myIdx = ranked.findIndex(p => p.id === this.student.id);
         if (myIdx === -1) {
           container.innerHTML = '';
           return;
         }
-        const me = items[myIdx];
-        const start = Math.max(0, myIdx - 1);
-        const windowItems = items.slice(start, start + 3);
+        const me = ranked[myIdx];
+        const leaderScore = ranked[0]?.score || 0;
+        const rank = myIdx + 1;
+        const prevRank = this.baselineRanks?.[this.student.id];
+        const delta = prevRank !== undefined ? (prevRank - rank) : 0;
+        const gap = Math.max(0, leaderScore - (me.score || 0));
+        const gapText = rank === 1 ? "👑 1r · Líder" : `-${gap} pts del 1r`;
 
-        gapEl.textContent = me.gap === 0 ? "👑 Líder!" : `A ${me.gap} pts del líder`;
-
-        container.innerHTML = windowItems.map(p => {
-          const isMe = p.id === this.student.id;
-          const deltaTxt = p.delta > 0 ? ` ▲+${p.delta}` : (p.delta < 0 ? ` ▼${p.delta}` : '');
-          return `
-            <div class="rounded-xl px-3 py-2 flex items-center justify-between gap-2 ${isMe ? 'bg-white/20 ring-2 ring-[#ffb703]' : 'bg-white/5'}">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-mono-num text-xs font-black text-[#ffb703]">#${p.rank}${deltaTxt}</span>
-                <span class="text-lg leading-none">${p.vehicle || '🚀'}</span>
-                <span class="font-game font-bold text-sm truncate">${p.name}${isMe ? ' (Tu)' : ''}</span>
-              </div>
-              <div class="flex items-center gap-2 font-mono-num text-xs font-black flex-shrink-0">
-                ${p.gained > 0 ? `<span class="text-emerald-300">+${p.gained}</span>` : ''}
-                <span>${p.score || 0} pts</span>
-              </div>
+        const buildCard = (displayRank, deltaHtml, stateCls) => `
+          <div class="race-row-flip rounded-xl px-4 py-3 flex items-center justify-between gap-3 border ${stateCls}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="font-mono-num text-sm font-black text-[#ffb703]">#${displayRank}</span>
+              <span class="font-game font-bold text-base text-white truncate">${me.name}</span>
+              ${deltaHtml}
             </div>
-          `;
-        }).join('');
+            <span class="font-mono-num text-xs sm:text-sm font-black text-[#00f0ff] flex-shrink-0">${gapText}</span>
+          </div>
+        `;
+
+        const shouldAnimate = this.studentRaceAnimatedForQ !== qIdx && prevRank !== undefined && prevRank !== rank;
+        if (shouldAnimate) {
+          this.studentRaceAnimatedForQ = qIdx;
+          const prevDelta = delta > 0
+            ? `<span class="font-mono-num text-[11px] font-black px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300">▲ +${delta}</span>`
+            : `<span class="font-mono-num text-[11px] font-black px-2 py-0.5 rounded bg-rose-500/25 text-rose-300">▼ ${delta}</span>`;
+          container.innerHTML = buildCard(prevRank, '', 'border-white/15 bg-slate-900/80');
+          this.studentRaceTimer = setTimeout(() => {
+            container.innerHTML = buildCard(rank, prevDelta, delta > 0 ? 'race-up' : 'race-down');
+            const cardEl = container.firstElementChild;
+            if (cardEl) {
+              cardEl.style.transition = 'none';
+              cardEl.style.transform = delta > 0 ? 'translateY(14px)' : 'translateY(-14px)';
+              void cardEl.offsetHeight;
+              requestAnimationFrame(() => {
+                cardEl.style.transition = '';
+                cardEl.style.transform = '';
+              });
+            }
+          }, 320);
+        } else {
+          this.studentRaceAnimatedForQ = qIdx;
+          const deltaHtml = delta > 0
+            ? `<span class="font-mono-num text-[11px] font-black px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300">▲ +${delta}</span>`
+            : (delta < 0 ? `<span class="font-mono-num text-[11px] font-black px-2 py-0.5 rounded bg-rose-500/25 text-rose-300">▼ ${delta}</span>` : '');
+          container.innerHTML = buildCard(rank, deltaHtml, delta > 0 ? 'race-up' : (delta < 0 ? 'race-down' : 'border-white/15 bg-slate-900/80'));
+        }
       },
 
       bindForms() {
@@ -1862,6 +1885,7 @@
         this.baselineRanks = {};
         this.baselineScores = {};
         this.raceAnimatedForQ = -1;
+        this.studentRaceAnimatedForQ = -1;
 
         if (useCloud) {
           try {
@@ -1925,6 +1949,7 @@
         if (!this.roomData) return;
         this.captureBaselineRanks();
         this.raceAnimatedForQ = -1;
+        this.studentRaceAnimatedForQ = -1;
         this.roomData.status = 'playing';
         this.roomData.qIndex = 0;
         this.roomData.paused = false;
@@ -2111,6 +2136,7 @@
         this.baselineRanks = {};
         this.baselineScores = {};
         this.raceAnimatedForQ = -1;
+        this.studentRaceAnimatedForQ = -1;
 
         this.showTeacherPanel('teacher-setup-panel');
         this.toast("Partida cancel·lada. S'ha notificat als alumnes.");
@@ -2243,6 +2269,9 @@
             this.student.questionOrder = me.questionOrder;
           }
           this.updateStudentLockedProgress();
+          if (this.roomData?.status === 'reveal') {
+            this.renderStudentRaceMini(this.getStudentCanonicalIndex(this.roomData.qIndex));
+          }
         }, (err) => console.warn(err));
       },
 
